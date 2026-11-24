@@ -1,0 +1,16 @@
+# dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# local environment, never commit values
+.env
+.env.*
+!.env.example
+
+# editor and OS noise
+.DS_Store
+*.log
+
+# The Kiro folder (specs, steering, hooks) is part of the project and must stay tracked.

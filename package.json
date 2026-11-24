@@ -1,0 +1,47 @@
+{
+  "name": "graveyard-shift",
+  "version": "0.2.0",
+  "description": "An on-call service that explains what broke and pages you like it is 1996.",
+  "license": "MIT",
+  "author": "Krrish Kumar",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:property": "vitest run test/property",
+    "test:redis": "vitest run test/integration",
+    "check:kiro": "node scripts/check-kiro-tracked.mjs",
+    "check:secrets": "node scripts/secret-scan.mjs",
+    "replay": "tsx src/cli/replay.ts",
+    "dev": "tsx watch src/server/main.ts",
+    "start": "node dist/server/main.js",
+    "check:wording": "node scripts/check-wording.mjs --commits",
+    "check": "npm run typecheck && npm run lint && npm run check:kiro && npm run check:secrets && npm run check:wording && npm test"
+  },
+  "dependencies": {
+    "bullmq": "^5.81.6",
+    "fastify": "^5.12.8",
+    "pino": "^9.14.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.5",
+    "eslint": "^9.39.5",
+    "fast-check": "^4.11.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.12"
+  }
+}

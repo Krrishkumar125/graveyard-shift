@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.2.0 (24 Nov 2026)
+
+- Seeded synthetic generator for five scenarios
+- Detection pipeline with minute buckets, lateness window and event dedupe
+- Threshold rules, rule based severity and fingerprints
+- Incident store with fold, ack and resolve
+- Escalation engine with a synthetic on-call rotation
+- Delivery queues (in memory and BullMQ) with exponential backoff and a dead letter queue
+- Numeric pager codebook
+- Simulator, CLI replay and HTTP API
+- Unit, property and Redis integration tests
+
+## 0.1.0 (24 Nov 2026)
+
+- Project scaffold, specs, steering, hooks and CI

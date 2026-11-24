@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "wording-check-on-stop",
+      "description": "When the agent finishes, check tracked text for em and en dashes",
+      "enabled": true,
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "node scripts/check-wording.mjs"
+      },
+      "timeout": 30
+    }
+  ]
+}

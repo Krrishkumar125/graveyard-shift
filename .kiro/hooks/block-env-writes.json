@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-env-writes",
+      "description": "Block any tool call that would write a real .env file; .env.example stays editable",
+      "enabled": true,
+      "trigger": "PreToolUse",
+      "matcher": "[Ww]rite|[Ee]dit|[Cc]reate|[Aa]ppend|[Rr]eplace",
+      "action": {
+        "type": "command",
+        "command": "node scripts/kiro-block-env-write.mjs"
+      },
+      "timeout": 10
+    }
+  ]
+}

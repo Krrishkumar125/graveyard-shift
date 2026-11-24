@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "eval-on-detector-change",
+      "description": "Re-run the eval suite when detector or explainer code changes (the eval script lands in milestone 3)",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/(detectors|explainer)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm run eval --if-present"
+      },
+      "timeout": 300
+    }
+  ]
+}

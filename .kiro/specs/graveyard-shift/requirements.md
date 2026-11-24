@@ -1,0 +1,95 @@
+# Requirements: Graveyard Shift
+
+## Introduction
+
+Graveyard Shift is an on-call service that watches synthetic logs and metrics, opens an incident when something breaks, and pages the right person with a numeric code, the way a 1996 pager did. Later milestones add a grounded explanation of what broke, a retro pager inbox in the browser and a modern timeline.
+
+The core promise is boring on purpose: **one problem, one page.** Replays, duplicate deliveries, out of order events and flaky carriers must never page someone twice for the same thing.
+
+All data is synthetic. There are no real systems, people, phone numbers or emails anywhere in the project.
+
+## Glossary
+
+- **Event**: one synthetic log line, metric point or deploy record, with a unique id.
+- **Bucket**: one minute of events for one service.
+- **Detection**: a rule firing on a closed bucket.
+- **Fingerprint**: a hash of service, incident kind and scope that names "the same problem".
+- **Incident**: an open, acknowledged or resolved problem with one fingerprint.
+- **Page**: one message to one responder for one escalation level of one incident.
+- **Pager code**: the numeric string shown on the pager, for example `911-666-03-0007-1`.
+- **Dead letter queue (DLQ)**: where a page goes after every delivery attempt failed.
+
+## Requirements
+
+### Requirement 1: Synthetic incident generator
+
+**User story:** As a judge, I want to replay realistic incidents on demand, so that I can see the system work without any real infrastructure.
+
+1. THE generator SHALL produce telemetry for five scenarios: baseline, latency spike, 5xx error burst, queue backlog and bad deploy.
+2. WHEN given the same scenario and seed THE generator SHALL return identical events with identical ids.
+3. THE generator SHALL keep baseline noise strictly below every detector threshold.
+4. THE generator SHALL use only synthetic service names and SHALL NOT emit personal data.
+
+### Requirement 2: Deterministic detectors
+
+**User story:** As an on-call engineer, I want alerts to come from clear rules, so that I can trust why I was woken up.
+
+1. THE system SHALL group events into one minute buckets per service and evaluate a bucket only after its end plus an allowed lateness has passed.
+2. WHEN p95 latency is above 750 ms for 2 consecutive buckets THE system SHALL detect a latency spike.
+3. WHEN the error rate is above 5% for 2 consecutive buckets THE system SHALL detect an error burst, or a bad deploy if a deploy of that service happened within the previous 15 minutes.
+4. WHEN queue depth is above 200 and has risen across 3 consecutive buckets THE system SHALL detect a queue backlog.
+5. IF a bucket in the window is missing THEN THE system SHALL NOT fire for that window.
+6. THE severity of an incident SHALL be set by fixed rules from its kind and peak value, and SHALL NOT be set by any model.
+
+### Requirement 3: Idempotent incidents and paging
+
+**User story:** As an on-call engineer, I want exactly one page per problem, so that a noisy night does not become a sleepless one.
+
+1. THE system SHALL drop any event whose id it has already accepted.
+2. WHEN an event arrives for a bucket that was already evaluated THE system SHALL count it as late and ignore it.
+3. WHILE an incident with a fingerprint is open or acknowledged THE system SHALL fold any matching detection into it instead of opening a new incident.
+4. WHEN an incident is resolved and the same fault is detected again THE system SHALL open a new incident.
+5. THE system SHALL give every page an idempotency key built from the incident id and escalation level, and SHALL NOT queue the same key twice.
+6. FOR ANY order, duplication or replay of the events of a scenario delivered within the lateness window, THE system SHALL open the same incidents and send exactly one page per incident and level.
+
+### Requirement 4: On-call routing and escalation
+
+**User story:** As a team lead, I want unanswered pages to climb the chain, so that someone always picks up.
+
+1. THE system SHALL page level 1 when an incident opens and each later level at its configured delay, default every 5 minutes.
+2. WHEN an incident is acknowledged or resolved THE system SHALL stop all later levels.
+3. THE pages for an incident SHALL go out in level order with no gaps and no repeats.
+4. THE on-call chain SHALL be derived from a synthetic rotation and the incident time only.
+
+### Requirement 5: Delivery retries and dead letters
+
+**User story:** As an operator, I want a flaky carrier to be retried and a dead one to be visible, so that no page silently disappears.
+
+1. WHEN delivery fails THE system SHALL retry with exponential backoff up to a maximum number of attempts.
+2. IF every attempt fails THEN THE system SHALL put the page on a dead letter queue with the attempt count and last error.
+3. THE pager inbox SHALL show a redelivered page only once.
+4. THE production queue SHALL run on BullMQ with Redis or Valkey, using the page id as the job id.
+
+### Requirement 6: Pager codes
+
+**User story:** As someone holding a pager in 1996, I want a code I can read at a glance.
+
+1. THE pager code SHALL contain only digits and dashes and fit a 20 character numeric display.
+2. THE code SHALL encode severity, incident kind, service, incident number and escalation level, and SHALL decode back to the same values.
+
+### Requirement 7: HTTP API and judge path
+
+1. THE server SHALL expose `GET /health`, `GET /api/scenarios` and `POST /api/simulations`.
+2. THE simulation endpoint SHALL validate its input and reject unknown fields or out of range values with HTTP 400.
+3. THE judge path SHALL need no login. (Hosting comes in a later milestone.)
+
+### Requirement 8: Grounded explainer and spend cap (milestone 3)
+
+1. THE explainer SHALL return a schema checked explanation citing event ids from the incident evidence, or `unknown` when evidence is thin.
+2. THE system SHALL refuse model calls once a total cap of USD 5 for the build window, or USD 2 per month afterwards, would be exceeded.
+3. AN eval suite of at least 20 scripted scenarios SHALL score explanation accuracy, false pages, duplicate pages (target 0) and p95 time to page.
+
+### Requirement 9: Interfaces (milestone 4)
+
+1. THE web UI SHALL show a retro pager inbox and a modern incident timeline for the same incident, with ack and resolve.
+2. AN observability panel SHALL show pages sent, duplicates suppressed, time to explain and model cost per incident.

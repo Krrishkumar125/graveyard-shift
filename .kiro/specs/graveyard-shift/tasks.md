@@ -1,0 +1,49 @@
+# Tasks: Graveyard Shift
+
+Status as of 24 Nov 2026. Checked items are in the tree with passing tests.
+
+## Milestone 1: scaffold, specs and checks
+
+- [x] 1. Write requirements, design and tasks in `.kiro/specs/graveyard-shift/`
+- [x] 2. Steering for product, stack, structure, TypeScript style, security, spend cap, git wording and pager codes
+- [x] 3. Hooks: tests on save, secret scan on save, block writes to `.env`, wording check when the agent stops, evals on detector or explainer changes
+- [x] 4. Node 22 TypeScript project with strict compiler settings, ESLint (type checked) and Prettier
+- [x] 5. `.gitignore` that ignores `.env`, `node_modules` and build output but never `.kiro`; `.env.example` with key names only
+- [x] 6. CI workflow: install, typecheck, lint, `.kiro` tracked check, secret scan, wording check, unit and property tests, Redis integration test, build
+- [x] 7. Fastify server with `/health`, config validated by Zod
+- [ ] 8. CI green on GitHub (needs the public repo; requirement 7)
+
+## Milestone 2: synthetic incidents, detectors and idempotent paging
+
+- [x] 9. Seeded generator for baseline, latency spike, error burst, queue backlog and bad deploy (requirement 1)
+- [x] 10. Detection pipeline with minute buckets, lateness, event dedupe and invalid event handling (requirements 2.1, 3.1, 3.2)
+- [x] 11. Threshold rules and rule based severity (requirements 2.2 to 2.6)
+- [x] 12. Fingerprints and the incident store with fold, ack and resolve (requirements 3.3, 3.4)
+- [x] 13. Escalation engine and synthetic on-call rotation (requirement 4)
+- [x] 14. Memory delivery queue with backoff and DLQ, pager inbox, flaky carrier (requirement 5.1 to 5.3)
+- [x] 15. BullMQ delivery queue with integration test (requirement 5.4)
+- [x] 16. Pager codebook with encode and decode (requirement 6)
+- [x] 17. Simulator that wires it all on a manual clock; CLI `npm run replay`; `POST /api/simulations` (requirement 7)
+- [x] 18. Property tests: no double page, order independence, late events, one incident per fingerprint, escalation order, retry and DLQ, codes (requirement 3.6, 4.3)
+
+## Milestone 3: grounded explainer, spend cap and evals
+
+- [ ] 19. Explainer interface with a Zod output schema: `{ status: explained, summary, citations[] } | { status: unknown, reason }`
+- [ ] 20. Deterministic local explainer used by default and in tests; optional model adapter behind the interface
+- [ ] 21. Citation check: every cited id must be in `incident.evidenceIds`, otherwise downgrade to `unknown`
+- [ ] 22. Spend meter with window cap USD 5 (21 Nov to 6 Dec 2026), USD 2 per month after, per day budget; refuse path unit tested with a fake meter
+- [ ] 23. Eval suite of 20 or more scripted scenarios with expected root causes; scored report in `docs/eval-report.md`
+- [ ] 24. `npm run eval` and the eval hook
+
+## Milestone 4: pager UI, timeline, observability
+
+- [ ] 25. React and Vite app in `web/`: retro pager inbox with beeps and the codebook legend
+- [ ] 26. Modern incident timeline for the same incident, ack and resolve buttons
+- [ ] 27. Observability panel: pages sent, duplicates suppressed, time to explain, model cost per incident
+- [ ] 28. SQLite persistence behind the store interfaces
+- [ ] 29. Phone and laptop widths checked
+
+## Milestone 5 onward (owner gated)
+
+- [ ] 30. Free tier host chosen and deployed by the owner, judge path documented
+- [ ] 31. Demo video under 3 minutes, Kiro usage write-up, submissions

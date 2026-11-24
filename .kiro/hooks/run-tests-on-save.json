@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "run-tests-on-save",
+      "description": "Run the tests related to a saved source or test file",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(src|test)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npx vitest related --run {{filePath}}"
+      },
+      "timeout": 120
+    }
+  ]
+}
