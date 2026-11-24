@@ -16,7 +16,7 @@ describe('property: pager codes', () => {
     fc.assert(
       fc.property(parts, (p) => {
         const code = encodePagerCode(p);
-        expect(code).toMatch(/^[0-9-]+$/);
+        expect(code).toMatch(/^[0-9*]+$/);
         expect(code.length).toBeLessThanOrEqual(PAGER_DISPLAY_WIDTH);
         expect(decodePagerCode(code)).toEqual(p);
       }),

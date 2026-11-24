@@ -4,15 +4,16 @@ import type { IncidentKind, Service, Severity } from '../domain/types.js';
  * Numeric pager codebook. In 1996 a page was a string of digits and you learned
  * what they meant. Each code reads left to right:
  *
- *   911-666-03-0007-1
+ *   911*666*03*0007*1
  *   |   |   |  |    `- escalation level (1 = primary on call)
  *   |   |   |  `------ incident number
  *   |   |   `--------- service
  *   |   `------------- what broke
  *   `----------------- how bad (rules decide this, never the model)
  *
- * Codes are digits and dashes only and stay within the 20 character display
- * of a classic numeric pager.
+ * Codes are digits and stars only and stay within the 20 character display
+ * of a classic numeric pager. Stars, not dashes, because the code is keyed on
+ * a phone keypad, and because a dashed run of digits reads like a phone number.
  */
 export const SEVERITY_CODES: Record<Severity, string> = { P1: '911', P2: '811', P3: '411' };
 
@@ -62,10 +63,10 @@ export function encodePagerCode(p: PagerCodeParts): string {
     SERVICE_CODES[p.service],
     seq,
     String(p.level),
-  ].join('-');
+  ].join('*');
 }
 
-const CODE_RE = /^(\d{3})-(\d{3})-(\d{2})-(\d{4})-([1-9])$/;
+const CODE_RE = /^(\d{3})\*(\d{3})\*(\d{2})\*(\d{4})\*([1-9])$/;
 
 /** Returns null for anything that is not a valid Graveyard Shift code. */
 export function decodePagerCode(code: string): PagerCodeParts | null {

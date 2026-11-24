@@ -34,7 +34,7 @@ A single Node 22 TypeScript service. The core is a set of pure, clock driven mod
 | `paging/memory-queue.ts` | In-process queue | Same contract as BullMQ: unique job id, exponential backoff, DLQ. Used by the simulator and tests. |
 | `paging/bullmq-queue.ts` | Redis backed queue | Page id is the BullMQ job id. Exhausted jobs are copied to `<name>-dead`. |
 | `paging/notifiers.ts` | Pager inbox, flaky carrier | The inbox dedupes by page id, turning at least once delivery into exactly once display. |
-| `pager/codes.ts` | Numeric codebook | `SEV-KIND-SVC-NNNN-L`, digits and dashes, at most 20 characters. |
+| `pager/codes.ts` | Numeric codebook | `SEV*KIND*SVC*NNNN*L`, digits and stars, at most 20 characters. |
 | `server/app.ts` | Fastify routes | Zod validated body, strict, bounded values, 16 KB body limit. |
 
 ## Data model

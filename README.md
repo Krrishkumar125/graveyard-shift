@@ -4,7 +4,7 @@
 
 ```
   .-----------------------.
-  |  911-666-03-0001-1    |   911  urgent
+  |  911*666*03*0001*1    |   911  urgent
   |                 BEEP  |   666  bad deploy
   '-----------------------'   03   ledger, incident 0001, level 1
 ```
@@ -21,7 +21,7 @@ Modern on-call tools send a wall of text. A 1996 pager gave you about twenty dig
 
 ## Reading a page
 
-`SEV-KIND-SVC-NNNN-L`, digits and dashes only, never more than 20 characters.
+`SEV*KIND*SVC*NNNN*L`, digits and stars only, never more than 20 characters.
 
 | Part | Code | Meaning |
 |---|---|---|
@@ -49,7 +49,7 @@ That replays one synthetic night: a ledger deploy goes out, 500s follow, and the
 GRAVEYARD SHIFT  scenario=bad_deploy seed=42 expected=bad_deploy
 ------------------------------------------------------------
 23:16:00  OPEN   inc-e516f009-1  bad_deploy P1
-23:16:00  BEEP   911-666-03-0001-1  to Raven
+23:16:00  BEEP   911*666*03*0001*1  to Raven
 23:19:30  ACK    inc-e516f009-1
 ------------------------------------------------------------
 deliveries               582

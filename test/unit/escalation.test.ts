@@ -56,7 +56,7 @@ describe('escalation engine', () => {
     const engine = new EscalationEngine(policyWithStep(5));
     engine.start(incident({ seq: 7, kind: 'bad_deploy', service: 'ledger' }));
     const [page] = engine.due(T0);
-    expect(page?.code).toBe('911-666-03-0007-1');
+    expect(page?.code).toBe('911*666*03*0007*1');
     expect(page?.text).toBe('P1 ledger bad deploy #7 L1');
     expect(page?.responder.capCode).toMatch(/^\d{4}$/);
   });

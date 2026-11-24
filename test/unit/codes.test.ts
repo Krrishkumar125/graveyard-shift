@@ -10,12 +10,12 @@ describe('pager codes', () => {
       seq: 7,
       level: 1,
     });
-    expect(code).toBe('911-666-03-0007-1');
+    expect(code).toBe('911*666*03*0007*1');
     expect(code.length).toBeLessThanOrEqual(PAGER_DISPLAY_WIDTH);
   });
 
   it('decodes back to the same parts', () => {
-    expect(decodePagerCode('411-909-04-0123-2')).toEqual({
+    expect(decodePagerCode('411*909*04*0123*2')).toEqual({
       severity: 'P3',
       kind: 'queue_backlog',
       service: 'mailroom',
@@ -33,7 +33,7 @@ describe('pager codes', () => {
         seq: 12345,
         level: 1,
       }),
-    ).toBe('811-808-02-2345-1');
+    ).toBe('811*808*02*2345*1');
   });
 
   it('rejects bad levels and junk codes', () => {
@@ -47,7 +47,7 @@ describe('pager codes', () => {
       }),
     ).toThrow(RangeError);
     expect(decodePagerCode('07734')).toBeNull();
-    expect(decodePagerCode('999-503-01-0001-1')).toBeNull();
-    expect(decodePagerCode('911-503-01-0001-0')).toBeNull();
+    expect(decodePagerCode('999*503*01*0001*1')).toBeNull();
+    expect(decodePagerCode('911*503*01*0001*0')).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ All data is synthetic. There are no real systems, people, phone numbers or email
 - **Fingerprint**: a hash of service, incident kind and scope that names "the same problem".
 - **Incident**: an open, acknowledged or resolved problem with one fingerprint.
 - **Page**: one message to one responder for one escalation level of one incident.
-- **Pager code**: the numeric string shown on the pager, for example `911-666-03-0007-1`.
+- **Pager code**: the numeric string shown on the pager, for example `911*666*03*0007*1`.
 - **Dead letter queue (DLQ)**: where a page goes after every delivery attempt failed.
 
 ## Requirements
@@ -74,7 +74,7 @@ All data is synthetic. There are no real systems, people, phone numbers or email
 
 **User story:** As someone holding a pager in 1996, I want a code I can read at a glance.
 
-1. THE pager code SHALL contain only digits and dashes and fit a 20 character numeric display.
+1. THE pager code SHALL contain only digits and stars and fit a 20 character numeric display.
 2. THE code SHALL encode severity, incident kind, service, incident number and escalation level, and SHALL decode back to the same values.
 
 ### Requirement 7: HTTP API and judge path
