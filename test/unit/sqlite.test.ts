@@ -81,9 +81,15 @@ describe('sqlite repository', () => {
     a.close();
     const b = new SqliteRepository(path);
     expect(new SpendMeter(b).remaining(now)).toBeCloseTo(0.6);
-    expect(b.between(-Infinity, Infinity)).toEqual([
-      { id: 'r1', ts: now, usd: 0.4, note: 'model call' },
+    expect(b.between(-Infinity, Infinity)).toMatchObject([
+      { ts: now, usd: 0.4, note: 'model call' },
     ]);
+    // A second process run must be able to write new rows next to the old ones.
+    const meter2 = new SpendMeter(b);
+    const again = meter2.reserve(now, 0.1);
+    if (!again.ok) throw new Error('should reserve');
+    meter2.commit(again.reservation, 0.1);
+    expect(b.between(-Infinity, Infinity)).toHaveLength(2);
     b.close();
   });
 

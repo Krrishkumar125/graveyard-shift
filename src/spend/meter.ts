@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 /**
  * Hard spend cap for model calls. Every call reserves its worst case cost
  * first; the reservation is refused if it could push any active cap over the
@@ -85,7 +87,6 @@ const CENT_EPSILON = 1e-9;
 
 export class SpendMeter {
   private readonly held = new Map<string, Reservation>();
-  private counter = 0;
 
   constructor(
     private readonly ledger: SpendLedger = new MemorySpendLedger(),
@@ -105,7 +106,8 @@ export class SpendMeter {
         return { ok: false, reason: p.reason, remainingUsd: this.remaining(now) };
       }
     }
-    const reservation = { id: `r${++this.counter}`, ts: now, usd: worstCaseUsd };
+    // A random id, so ledger rows from an earlier process run never collide with new ones.
+    const reservation = { id: randomUUID(), ts: now, usd: worstCaseUsd };
     this.held.set(reservation.id, reservation);
     return { ok: true, reservation };
   }
