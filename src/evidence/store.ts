@@ -38,3 +38,10 @@ export class EvidenceStore {
     return this.events.size;
   }
 }
+
+/** One readable line per event, shared by the model prompt and the UI. */
+export function describeEvent(e: TelemetryEvent): string {
+  if (e.kind === 'metric') return `metric ${e.name}=${e.value}`;
+  if (e.kind === 'deploy') return `deploy ${e.deployId} ${e.version}`;
+  return `log ${e.level}${e.status ? ` ${e.status}` : ''} ${e.route} "${e.message}"`;
+}

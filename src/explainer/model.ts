@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { TelemetryEvent } from '../domain/types.js';
+import { describeEvent } from '../evidence/store.js';
 import type { SpendMeter } from '../spend/meter.js';
 import { ExplanationBodySchema, unknown } from './schema.js';
 import type { ExplainInput, ExplainOutput, Explainer } from './types.js';
@@ -35,12 +36,7 @@ export const SYSTEM_PROMPT = [
 
 export function evidenceLines(evidence: readonly TelemetryEvent[]): string {
   return evidence
-    .map((e) => {
-      const at = new Date(e.ts).toISOString().slice(11, 19);
-      if (e.kind === 'metric') return `${e.id} ${at} metric ${e.name}=${e.value}`;
-      if (e.kind === 'deploy') return `${e.id} ${at} deploy ${e.deployId} ${e.version}`;
-      return `${e.id} ${at} log ${e.level}${e.status ? ` ${e.status}` : ''} ${e.route} "${e.message}"`;
-    })
+    .map((e) => `${e.id} ${new Date(e.ts).toISOString().slice(11, 19)} ${describeEvent(e)}`)
     .join('\n');
 }
 

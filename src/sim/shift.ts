@@ -1,4 +1,5 @@
 import { DetectionPipeline } from '../detectors/pipeline.js';
+import { describeEvent } from '../evidence/store.js';
 import type { Incident, IncidentKind, TelemetryEvent } from '../domain/types.js';
 import { GroundedExplainer } from '../explainer/grounded.js';
 import type { Explanation } from '../explainer/schema.js';
@@ -102,6 +103,12 @@ export interface ShiftStats {
   explanations: number;
   explanationsUnknown: number;
   explainCostUsd: number;
+}
+
+export interface EvidenceLine {
+  id: string;
+  ts: number;
+  text: string;
 }
 
 export interface ShiftSnapshot {
@@ -236,6 +243,13 @@ export class Shift {
 
   resolve(incidentId: string, by: 'responder' | 'user' = 'user'): Promise<IncidentView> {
     return this.serial(() => Promise.resolve(this.close(incidentId, by)));
+  }
+
+  /** Readable lines for the given event ids, for showing what an explanation cites. */
+  evidenceLines(ids: readonly string[]): EvidenceLine[] {
+    return this.pipeline.evidence
+      .pick(ids)
+      .map((e) => ({ id: e.id, ts: e.ts, text: describeEvent(e) }));
   }
 
   snapshot(): ShiftSnapshot {
