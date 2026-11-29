@@ -9,11 +9,13 @@
   '-----------------------'   03   ledger, incident 0001, level 1
 ```
 
-Graveyard Shift watches logs and metrics, opens an incident when something breaks, and pages whoever is on call with a numeric code you can read at a glance. If nobody answers, the page climbs the chain. If the same problem keeps firing, or the same events arrive twice, late or out of order, you still get exactly one page.
+Graveyard Shift watches logs and metrics, opens an incident when something breaks, explains the likely cause with the exact events behind it, and pages whoever is on call with a numeric code you can read at a glance. If nobody answers, the page climbs the chain. If the same problem keeps firing, or the same events arrive twice, late or out of order, you still get exactly one page.
+
+![The pager after a bad deploy: code 911*666*03*0001*1, the decoded legend, and the explanation with its cited evidence](docs/screenshots/laptop-2-paged.png)
 
 Built for Kiroween 2026 (Resurrection: the numeric pager, back from the dead) and Homingo Hack Days Edition 01 (Automation track).
 
-> Status: milestones 1 and 2 of 5 are done (generator, detectors, idempotent paging, escalation, retries and dead letters, property tests). The grounded explainer, the web pager and the hosted judge path are next. See [`.kiro/specs/graveyard-shift/tasks.md`](.kiro/specs/graveyard-shift/tasks.md).
+> Status: milestones 1 to 4 are done: detectors, idempotent paging, the grounded explainer with a spend cap and evals, the web pager and SQLite storage. Hosting and the demo video are next. See [`.kiro/specs/graveyard-shift/tasks.md`](.kiro/specs/graveyard-shift/tasks.md).
 
 ## Why a pager
 
@@ -36,10 +38,19 @@ Modern on-call tools send a wall of text. A 1996 pager gave you about twenty dig
 
 ## Quick start
 
-Requires Node 22 or newer.
+Requires Node 22.13 or newer. No accounts, keys or paid services.
 
 ```bash
 npm ci
+npm run build
+npm start              # open http://127.0.0.1:3000
+```
+
+Pick a scenario, press **Start shift**, and press **+5 min** a few times to skip ahead. About four simulated minutes after the fault begins the pager beeps and shows a code. **ACK** stops the escalation; leave it and the page climbs to the next person five minutes later. Tick **Messy network** to shuffle and duplicate the event stream, **Flaky carrier** to make the first delivery attempts fail, or **Logging outage** to watch the explainer say it does not know.
+
+### In the terminal
+
+```bash
 npm run replay -- --scenario bad_deploy --chaos --replays 2 --fail 2 --ack 3
 ```
 
@@ -63,23 +74,26 @@ deadLettered             0
 
 582 deliveries, one page. Drop `--ack 3` to watch it escalate to the secondary and then the final level five minutes apart. Use `--fail 9` to see pages land on the dead letter queue. Scenarios: `baseline`, `latency_spike`, `error_burst`, `queue_backlog`, `bad_deploy`.
 
-### Run the API
+### The API
 
 ```bash
 cp .env.example .env    # optional, every key has a default
-npm run dev
+npm run dev             # API on :3000; run `npm run dev:web` too for the UI with hot reload
 curl -s localhost:3000/health
-curl -s localhost:3000/api/scenarios
 curl -s -X POST localhost:3000/api/simulations \
   -H 'content-type: application/json' \
   -d '{"scenario":"error_burst","seed":7,"chaos":{"duplicateRate":0.5},"replays":2,"ackAfterMin":2}'
 ```
 
+Live shifts for the UI: `POST /api/shifts`, `GET /api/shifts/:id`, `POST /api/shifts/:id/incidents/:incidentId/ack` and `/resolve`, `POST /api/shifts/:id/advance`. Stored shifts: `GET /api/history`. The full table is in [design.md](.kiro/specs/graveyard-shift/design.md#http-api).
+
 ### Checks
 
 ```bash
 npm run check          # typecheck, lint, .kiro check, secret scan, wording check, tests
+npm run eval           # 24 scripted scenarios, writes docs/eval-report.md
 npm run test:property  # fast-check properties only
+npm run screenshots    # after a build: laptop and phone screenshots into docs/screenshots
 REDIS_URL=redis://127.0.0.1:6379 npm run test:redis   # BullMQ queue against a real Redis
 ```
 
@@ -92,6 +106,27 @@ REDIS_URL=redis://127.0.0.1:6379 npm run test:redis   # BullMQ queue against a r
 5. **Escalation plans.** Built once when the incident opens; each level is handed out once, in order, and ack or resolve stops the rest.
 
 Each of these is backed by a property test that throws thousands of random orders, duplicates, replays, carrier failures and ack times at it. See [design.md](.kiro/specs/graveyard-shift/design.md#correctness-properties-checked-with-fast-check).
+
+## Explanations you can check
+
+Every incident gets a short explanation: a likely cause, one sentence, and 2 to 12 citations. Citations are ids of real events the detectors kept for that incident, and the UI shows each one. The rules are strict:
+
+- The explainer only sees the incident's own evidence.
+- Any citation outside that evidence throws the whole answer away and the incident shows **unknown** instead.
+- With too little evidence (for example during a logging outage) the answer is **unknown (thin evidence)**, not a guess.
+- Severity comes from the rules. Explanations cannot change it.
+
+By default a deterministic local explainer does this for free. An optional adapter for any OpenAI compatible API exists, off unless every `MODEL_*` setting is present. Each call reserves its worst case cost first against a hard cap (USD 5 for 21 Nov to 6 Dec 2026, then USD 2 a month, with daily caps) and falls back to the local explainer on any failure.
+
+### Eval
+
+`npm run eval` replays 24 scripted nights, including duplicated and late events, a dead carrier, logging outages and a red herring deploy. Latest [report](docs/eval-report.md):
+
+| Detection accuracy | Explanation accuracy | False pages | Duplicate pages | Time to page p50 / p95 | Model cost |
+|---|---|---|---|---|---|
+| 95.8% | 95.2% | 0 | 0 | 4 / 7 min after the fault | USD 0 |
+
+The one miss is listed in the report: a deploy record that arrives five minutes late is not linked back to the errors it caused.
 
 ## Detection rules
 
@@ -113,8 +148,14 @@ src/detectors   buckets, rules, severity, fingerprints
 src/incidents   incident store
 src/paging      escalation, on-call rotation, delivery queues, pager inbox
 src/pager       numeric codebook
+src/evidence    events kept as evidence for each incident
+src/explainer   schema, local and model explainers, citation check
+src/spend       spend meter and caps
+src/eval        scripted scenarios and the report
+src/persistence SQLite storage
 src/sim         runs it all on a simulated clock
-src/server      Fastify API
+src/server      Fastify API and live shifts
+web/            React UI: pager, codebook, timeline, observability
 test/           unit, property and integration tests
 ```
 
@@ -122,13 +163,17 @@ test/           unit, property and integration tests
 
 Everything is synthetic. Services, responders (Raven, Moth, Wisp, Ash, Fern, The Sexton) and pager cap codes are made up. There are no real logs, people, phone numbers or emails in this repository. No secrets are committed; `.env.example` lists key names only.
 
+Shifts are stored in a local SQLite file (`DATABASE_PATH`, or `:memory:` to keep nothing). The server keeps the newest 200.
+
 ## Tools used
 
-Runtime libraries: Fastify, Zod, pino, BullMQ (with ioredis), Redis or Valkey.
+Runtime: Node.js (with the built in `node:sqlite`), Fastify, @fastify/static, Zod, pino, BullMQ (with ioredis), Redis or Valkey.
 
-Development: TypeScript, Vitest, fast-check, ESLint with typescript-eslint, Prettier, tsx, GitHub Actions.
+Web: React, Vite, WebAudio for the beeps.
 
-Models: none yet. The explainer arrives in milestone 3 and will be listed here with its provider and the spend cap.
+Development: TypeScript, Vitest, fast-check, Testing Library, jsdom, ESLint with typescript-eslint, Prettier, tsx, Puppeteer (core) with headless Chrome for screenshots, GitHub Actions.
+
+Models: none by default. The explainer is local and deterministic. The optional model adapter is off and no provider is configured.
 
 <!-- Before submitting: list every AI coding tool actually used on this project here, as the Homingo rules require. -->
 

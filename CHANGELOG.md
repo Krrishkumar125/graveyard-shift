@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 (29 Nov 2026)
+
+- Web UI: numeric pager with green LCD and beeps, codebook legend, incident timeline with cited evidence, observability panel
+- Live shift API with user ack, resolve and fast forward
+- SQLite storage for shifts, incidents, pages, timeline and the spend ledger
+- Laptop and phone screenshots
+
+## 0.3.0 (29 Nov 2026)
+
+- Evidence kept for every incident
+- Grounded local explainer with a strict schema and a citation check
+- Spend meter with window, monthly and daily caps
+- Optional model explainer for OpenAI compatible APIs, off by default
+- Eval suite of 24 scenarios with a Markdown report
+
 ## 0.2.0 (24 Nov 2026)
 
 - Seeded synthetic generator for five scenarios

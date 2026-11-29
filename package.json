@@ -1,6 +1,6 @@
 {
   "name": "graveyard-shift",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "description": "An on-call service that explains what broke and pages you like it is 1996.",
   "license": "MIT",
   "author": "Krrish Kumar",
