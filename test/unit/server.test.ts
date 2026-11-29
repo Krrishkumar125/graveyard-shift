@@ -2,14 +2,14 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { loadConfig, modelSettings } from '../../src/config.js';
 import { buildApp } from '../../src/server/app.js';
 
-const app = buildApp({ logLevel: 'silent', version: 'test' });
+const app = buildApp({ logLevel: 'silent', version: 'test', webRoot: null });
 afterAll(() => app.close());
 
 describe('http api', () => {
   it('answers the health check', async () => {
     const res = await app.inject({ method: 'GET', url: '/health' });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ status: 'ok', version: 'test' });
+    expect(res.json()).toEqual({ status: 'ok', version: 'test', explainer: 'local' });
   });
 
   it('lists the scenarios', async () => {
