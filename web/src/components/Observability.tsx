@@ -14,6 +14,10 @@ export function Observability({
     1,
     (snapshot.now - snapshot.startedAt) / (snapshot.endsAt - snapshot.startedAt),
   );
+  const explainMs = snapshot.incidents.flatMap((i) =>
+    i.explanation ? [i.explanation.durationMs] : [],
+  );
+  const slowest = explainMs.length > 0 ? Math.max(...explainMs) : null;
   const rows: [string, string | number][] = [
     ['events accepted', s.eventsAccepted],
     ['duplicates dropped', s.duplicateEventsDropped],
@@ -24,7 +28,14 @@ export function Observability({
     ['delivery retries', s.deliveryRetries],
     ['dead letters', s.deadLettered],
     ['explanations', `${s.explanations - s.explanationsUnknown}/${s.explanations}`],
-    ['explainer cost', usd(s.explainCostUsd)],
+    [
+      'slowest explain',
+      slowest === null ? 'n/a' : slowest < 1 ? 'under 1 ms' : `${Math.round(slowest)} ms`,
+    ],
+    [
+      'model cost per incident',
+      usd(s.incidentsOpened > 0 ? s.explainCostUsd / s.incidentsOpened : 0),
+    ],
   ];
   return (
     <section className="panel observability" aria-label="Observability">

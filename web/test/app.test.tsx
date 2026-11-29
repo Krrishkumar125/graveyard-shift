@@ -27,6 +27,7 @@ describe('app', () => {
     expect(decoded.getByText('bad deploy')).toBeTruthy();
     expect(screen.getByText('deploy dep-002a v2.64.4')).toBeTruthy();
     expect(screen.getByText(/first page 4\.0 min after the fault began/)).toBeTruthy();
+    expect(screen.getByText('slowest explain').nextSibling?.textContent).toBe('under 1 ms');
   });
 
   it('acknowledges, then resolves, the incident on the pager', async () => {
