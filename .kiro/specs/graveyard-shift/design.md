@@ -35,6 +35,15 @@ A single Node 22 TypeScript service. The core is a set of pure, clock driven mod
 | `paging/bullmq-queue.ts` | Redis backed queue | Page id is the BullMQ job id. Exhausted jobs are copied to `<name>-dead`. |
 | `paging/notifiers.ts` | Pager inbox, flaky carrier | The inbox dedupes by page id, turning at least once delivery into exactly once display. |
 | `pager/codes.ts` | Numeric codebook | `SEV*KIND*SVC*NNNN*L`, digits and stars, at most 20 characters. |
+| `evidence/store.ts` | Bounded map of accepted events by id | The explainer only ever sees `pick(incident.evidenceIds)`. |
+| `explainer/schema.ts` | Strict Zod union for explanations | A model that adds a severity field is rejected, not trusted. |
+| `explainer/local.ts` | Deterministic explainer | Needs two metric points plus a log line or deploy record, otherwise `unknown(thin_evidence)`. |
+| `explainer/verify.ts` | Citation check | Any citation outside the evidence discards the whole answer. |
+| `explainer/model.ts` | Optional OpenAI compatible adapter | Off by default. Reserve worst case, call, commit real cost from usage. JSON mode, temperature 0, 8 s timeout. |
+| `explainer/grounded.ts` | What the app calls | Model first when configured, local fallback with `modelIssue`, citation check last, time measured. |
+| `spend/meter.ts` | Window, monthly and daily caps | Reservations count against caps until settled, so concurrent calls cannot overshoot. |
+| `eval/` | 24 scripted scenarios, scorer, Markdown report | Report numbers are deterministic; wall clock times are bucketed. |
+| `sim/shift.ts` | One night on call, step by step | Shared by the batch simulator, eval and the live API. Work is serialised so API calls and ticks never interleave. |
 | `server/app.ts` | Fastify routes | Zod validated body, strict, bounded values, 16 KB body limit. |
 
 ## Data model
@@ -78,6 +87,23 @@ State is in memory for this checkpoint. Persistence (SQLite for the hosted demo,
 - Property tests for the seven properties above.
 - An integration test for the BullMQ queue against a real Redis, run in CI with a Redis service container and skipped locally when `REDIS_URL` is unset.
 - CI also checks that `.kiro` is tracked, scans for secrets and personal data, and checks the dash rule in files and commit messages.
+
+## Explainer flow
+
+```
+incident opens -> evidence = pick(incident.evidenceIds) -> GroundedExplainer
+   model configured?  yes -> meter.reserve(worst case) -> refused: unknown(budget) -> local fallback
+                                                      -> call -> schema check -> citation check
+                                                      -> grounded answer or thin_evidence: keep
+                                                      -> anything else: local fallback
+                      no  -> LocalExplainer -> citation check
+```
+
+Correctness properties added in milestone 3:
+
+8. **Grounded citations.** For any scenario, seed, logging outage and chaos, every citation is in that incident's evidence and severity equals the value recorded when the incident opened. (`test/property/explainer.property.test.ts`)
+9. **Nothing strange gets through.** Arbitrary model replies that survive the schema and citation check never cite outside the evidence.
+10. **Spend cap.** For any sequence of reservations, commits and releases across the window and the months after, the window, monthly and daily caps all hold. (`test/property/spend.property.test.ts`)
 
 ## Known limits at this checkpoint
 

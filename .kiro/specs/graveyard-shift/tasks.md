@@ -1,6 +1,6 @@
 # Tasks: Graveyard Shift
 
-Status as of 24 Nov 2026. Checked items are in the tree with passing tests.
+Status as of 29 Nov 2026. Checked items are in the tree with passing tests.
 
 ## Milestone 1: scaffold, specs and checks
 
@@ -28,12 +28,13 @@ Status as of 24 Nov 2026. Checked items are in the tree with passing tests.
 
 ## Milestone 3: grounded explainer, spend cap and evals
 
-- [ ] 19. Explainer interface with a Zod output schema: `{ status: explained, summary, citations[] } | { status: unknown, reason }`
-- [ ] 20. Deterministic local explainer used by default and in tests; optional model adapter behind the interface
-- [ ] 21. Citation check: every cited id must be in `incident.evidenceIds`, otherwise downgrade to `unknown`
-- [ ] 22. Spend meter with window cap USD 5 (21 Nov to 6 Dec 2026), USD 2 per month after, per day budget; refuse path unit tested with a fake meter
-- [ ] 23. Eval suite of 20 or more scripted scenarios with expected root causes; scored report in `docs/eval-report.md`
-- [ ] 24. `npm run eval` and the eval hook
+- [x] 19. Explanation schema (strict Zod): `explained { rootCause, summary <= 280, citations 2 to 12 }` or `unknown { reason, summary }` (requirement 8.1)
+- [x] 20. Evidence store in the pipeline and a deterministic local explainer, used by default (requirement 8.1)
+- [x] 21. Citation check: any citation outside `incident.evidenceIds` turns the answer into `unknown(invalid_output)` (requirement 8.1)
+- [x] 22. Spend meter: USD 5 for 21 Nov to 6 Dec 2026, USD 2 per IST calendar month after, per day caps, reserve then commit, refuse path tested (requirement 8.2)
+- [x] 23. Optional model explainer for any OpenAI compatible API, off unless fully configured, worst case reserved before each call, falls back to local (requirement 8.2)
+- [x] 24. Eval suite of 24 scripted scenarios, `npm run eval`, report in `docs/eval-report.md`, eval step in CI (requirement 8.3)
+- [ ] 24a. Known gap from the eval: a deploy record that arrives after the error buckets close is not linked back (E20). Fix idea: re-check open error bursts when a late deploy arrives.
 
 ## Milestone 4: pager UI, timeline, observability
 

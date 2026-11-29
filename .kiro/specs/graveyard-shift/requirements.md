@@ -85,9 +85,16 @@ All data is synthetic. There are no real systems, people, phone numbers or email
 
 ### Requirement 8: Grounded explainer and spend cap (milestone 3)
 
-1. THE explainer SHALL return a schema checked explanation citing event ids from the incident evidence, or `unknown` when evidence is thin.
-2. THE system SHALL refuse model calls once a total cap of USD 5 for the build window, or USD 2 per month afterwards, would be exceeded.
-3. AN eval suite of at least 20 scripted scenarios SHALL score explanation accuracy, false pages, duplicate pages (target 0) and p95 time to page.
+**User story:** As the person paged at 3 am, I want one short sentence on what broke, backed by the exact lines it came from, and an honest "unknown" when the data cannot say.
+
+1. THE explainer SHALL return either an explanation with a root cause, a summary of at most 280 characters and 2 to 12 citations, or `unknown` with a reason.
+2. EVERY citation SHALL be an event id from the incident's evidence; IF any is not THEN THE system SHALL replace the answer with `unknown(invalid_output)`.
+3. WHEN the metrics are not backed by at least one log line or deploy record THE explainer SHALL answer `unknown(thin_evidence)`.
+4. THE explainer SHALL NOT read or change severity, and SHALL receive a read only copy of the incident.
+5. THE default explainer SHALL be local and deterministic and SHALL make no network calls.
+6. WHERE a model explainer is configured, THE system SHALL reserve the worst case cost before each call and SHALL refuse the call IF it could exceed USD 5 for 21 Nov to 6 Dec 2026, USD 2 per IST calendar month until 30 Jan 2027 02:30 IST, or the per day cap. After that date every call SHALL be refused.
+7. IF the model call is refused, fails, or returns output that breaks the schema or the citation rule, THEN THE system SHALL fall back to the local explainer and record why.
+8. AN eval suite of at least 20 scripted scenarios SHALL score detection accuracy, explanation accuracy, false pages, duplicate pages (must be 0) and p95 time to page, and SHALL fail CI if duplicate or false pages are not 0.
 
 ### Requirement 9: Interfaces (milestone 4)
 

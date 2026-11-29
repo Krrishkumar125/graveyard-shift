@@ -24,7 +24,8 @@
     "dev": "tsx watch src/server/main.ts",
     "start": "node dist/server/main.js",
     "check:wording": "node scripts/check-wording.mjs --commits",
-    "check": "npm run typecheck && npm run lint && npm run check:kiro && npm run check:secrets && npm run check:wording && npm test"
+    "check": "npm run typecheck && npm run lint && npm run check:kiro && npm run check:secrets && npm run check:wording && npm test",
+    "eval": "tsx src/cli/eval.ts"
   },
   "dependencies": {
     "@fastify/static": "^8.3.0",

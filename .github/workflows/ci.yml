@@ -49,5 +49,7 @@ jobs:
         run: npm run check:wording
       - name: Unit, property and Redis integration tests
         run: npm test
+      - name: Eval suite (fails on any duplicate or false page)
+        run: npm run eval -- --no-write
       - name: Build
         run: npm run build
