@@ -6,6 +6,7 @@ import {
   type TelemetryEvent,
 } from '../domain/types.js';
 import { MINUTE, minuteBucket } from '../util/clock.js';
+import { EvidenceStore } from '../evidence/store.js';
 import { THRESHOLDS, evaluate, type BucketSummary } from './rules.js';
 
 export type IngestResult = 'accepted' | 'duplicate' | 'late' | 'invalid';
@@ -45,7 +46,15 @@ export class DetectionPipeline {
     bucketsClosed: 0,
   };
 
-  constructor(private readonly latenessMs = 2 * MINUTE) {}
+  /** Accepted events by id, for explanations that cite what the detectors saw. */
+  readonly evidence: EvidenceStore;
+
+  constructor(
+    private readonly latenessMs = 2 * MINUTE,
+    evidenceLimit = 20_000,
+  ) {
+    this.evidence = new EvidenceStore(evidenceLimit);
+  }
 
   ingest(raw: unknown): IngestResult {
     const parsed = TelemetryEventSchema.safeParse(raw);
@@ -65,6 +74,7 @@ export class DetectionPipeline {
       return 'late';
     }
     this.seen.add(event.id);
+    this.evidence.add(event);
     const list = state.open.get(bucket);
     if (list) list.push(event);
     else state.open.set(bucket, [event]);

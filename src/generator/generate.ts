@@ -10,6 +10,10 @@ export interface GenerateOptions {
   startTs?: number;
   /** Override parts of the scenario spec, mostly for tests. */
   overrides?: Partial<Pick<ScenarioSpec, 'durationMin' | 'onsetMin' | 'faultMin'>>;
+  /** Simulate a logging outage: emit metrics and deploys but no log lines. */
+  dropLogs?: boolean;
+  /** For bad_deploy: how many minutes before the fault the deploy lands. Default 1. */
+  deployLeadMin?: number;
 }
 
 /** 2026-10-31T23:00:00Z, a fixed synthetic start so replays are byte-for-byte stable. */
@@ -45,7 +49,7 @@ export function generate(options: GenerateOptions): TelemetryEvent[] {
       id: id(),
       kind: 'deploy',
       service: spec.service,
-      ts: start + (spec.onsetMin - 1) * MINUTE + 20_000,
+      ts: start + (spec.onsetMin - (options.deployLeadMin ?? 1)) * MINUTE + 20_000,
       deployId,
       version: `v2.${rng.int(10, 99)}.${rng.int(0, 9)}`,
     };
@@ -86,6 +90,7 @@ export function generate(options: GenerateOptions): TelemetryEvent[] {
     metric('queue_depth', queueDepth, 15_000);
 
     const log = (entry: Omit<LogEvent, 'id' | 'kind' | 'service' | 'ts'>, offset: number): void => {
+      if (options.dropLogs) return;
       events.push({
         id: id(),
         kind: 'log',
