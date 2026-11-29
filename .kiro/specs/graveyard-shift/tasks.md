@@ -38,11 +38,11 @@ Status as of 29 Nov 2026. Checked items are in the tree with passing tests.
 
 ## Milestone 4: pager UI, timeline, observability
 
-- [ ] 25. React and Vite app in `web/`: retro pager inbox with beeps and the codebook legend
-- [ ] 26. Modern incident timeline for the same incident, ack and resolve buttons
-- [ ] 27. Observability panel: pages sent, duplicates suppressed, time to explain, model cost per incident
-- [ ] 28. SQLite persistence behind the store interfaces
-- [ ] 29. Phone and laptop widths checked
+- [x] 25. React and Vite app in `web/`: retro pager inbox with beeps and the codebook legend (requirements 9.1 to 9.3)
+- [x] 26. Modern incident timeline with cited evidence, ack and resolve buttons, live shift API (requirements 9.4, 9.6)
+- [x] 27. Observability panel: pages sent, duplicates suppressed, retries, dead letters, time to explain, model cost per incident (requirement 9.5)
+- [x] 28. SQLite persistence for shifts, incidents, pages, timeline and the spend ledger (requirement 10)
+- [x] 29. Phone and laptop widths checked with headless Chrome screenshots in `docs/screenshots/` (requirement 9.7)
 
 ## Milestone 5 onward (owner gated)
 

@@ -99,4 +99,16 @@ All data is synthetic. There are no real systems, people, phone numbers or email
 ### Requirement 9: Interfaces (milestone 4)
 
 1. THE web UI SHALL show a retro pager inbox and a modern incident timeline for the same incident, with ack and resolve.
-2. AN observability panel SHALL show pages sent, duplicates suppressed, time to explain and model cost per incident.
+2. WHEN a new page reaches the inbox THE UI SHALL beep, with more and faster beeps for higher severity, unless the user has muted it, and SHALL show the newest page.
+3. THE UI SHALL decode the page on screen with the codebook legend.
+4. EACH explained incident SHALL show the evidence lines it cites.
+5. AN observability panel SHALL show pages sent, duplicates suppressed, retries, dead letters, time to explain and model cost per incident.
+6. WHEN the user acknowledges an incident THE system SHALL stop its escalation; WHEN the user resolves it THE system SHALL close it and free its fingerprint.
+7. THE layout SHALL work at phone width (390 px) and laptop width (1280 px).
+
+### Requirement 10: Persistence (milestone 4)
+
+1. THE system SHALL store shifts, incidents, pages, timeline entries and the spend ledger in SQLite.
+2. A page id SHALL be stored at most once per shift, enforced by the database.
+3. THE spend ledger SHALL survive a restart, so the caps hold across restarts.
+4. THE system SHALL keep a bounded number of shifts and prune the oldest.

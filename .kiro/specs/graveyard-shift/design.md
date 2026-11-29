@@ -44,7 +44,10 @@ A single Node 22 TypeScript service. The core is a set of pure, clock driven mod
 | `spend/meter.ts` | Window, monthly and daily caps | Reservations count against caps until settled, so concurrent calls cannot overshoot. |
 | `eval/` | 24 scripted scenarios, scorer, Markdown report | Report numbers are deterministic; wall clock times are bucketed. |
 | `sim/shift.ts` | One night on call, step by step | Shared by the batch simulator, eval and the live API. Work is serialised so API calls and ticks never interleave. |
-| `server/app.ts` | Fastify routes | Zod validated body, strict, bounded values, 16 KB body limit. |
+| `server/app.ts` | Fastify routes | Zod validated body and params, strict, bounded values, 16 KB body limit. Serves `web/dist` when built. |
+| `server/shifts.ts` | Live shifts for the UI | The simulated clock runs at `speed` times real time and catches up on every read or tick, so there is no timer per shift. At most 50 live shifts; idle ones are dropped after 30 minutes. |
+| `persistence/sqlite.ts` | SQLite on `node:sqlite` | Built into Node 22.13+, no native build. Migrations by `user_version`. Pages keyed by `(shift_id, page_id)` with `INSERT OR IGNORE`. Also the spend ledger. |
+| `web/` | React and Vite UI | Pager with green LCD and WebAudio beeps, codebook legend, timeline with cited evidence, observability panel. Shares types and the codebook with the server. |
 
 ## Data model
 
@@ -52,7 +55,7 @@ A single Node 22 TypeScript service. The core is a set of pure, clock driven mod
 - **Incident**: `{ id, seq, fingerprint, service, kind, scope, severity, status, openedAt, acknowledgedAt?, resolvedAt?, peak, evidenceIds, suppressedDetections }`. `evidenceIds` is what the M3 explainer is allowed to cite.
 - **PageRequest**: `{ pageId = <incidentId>-L<level>, incidentId, level, responder, code, text, scheduledAt, ... }`. Dashes, not colons, because BullMQ rejects colons in custom job ids.
 
-State is in memory for this checkpoint. Persistence (SQLite for the hosted demo, Postgres optional) is planned for M4, behind the same store interfaces.
+Live state is in memory while a shift runs. Every change is also written to SQLite through `Shift`'s `onChange` callback, so finished shifts can be listed and reloaded (`/api/history`) and the spend ledger survives restarts.
 
 ## Pager codebook
 
@@ -105,8 +108,29 @@ Correctness properties added in milestone 3:
 9. **Nothing strange gets through.** Arbitrary model replies that survive the schema and citation check never cite outside the evidence.
 10. **Spend cap.** For any sequence of reservations, commits and releases across the window and the months after, the window, monthly and daily caps all hold. (`test/property/spend.property.test.ts`)
 
+## HTTP API
+
+| Route | Purpose |
+|---|---|
+| `GET /health` | Status, version, explainer mode |
+| `GET /api/scenarios`, `GET /api/codebook` | Static data for the UI |
+| `POST /api/simulations` | Run a whole night at once and return the result |
+| `POST /api/shifts` | Start a live shift (`scenario`, `seed`, `speed`, `chaos`, `replays`, `carrierFailures`, `dropLogs`) |
+| `GET /api/shifts/:id` | Snapshot plus the evidence lines that explanations cite |
+| `POST /api/shifts/:id/incidents/:incidentId/ack` and `/resolve` | User ack and resolve |
+| `POST /api/shifts/:id/advance` | Jump the clock 1 to 30 minutes |
+| `GET /api/history`, `GET /api/history/:id` | Stored shifts |
+| `GET /api/spend` | Explainer mode and spend cap status |
+
+Correctness properties added in milestone 4 (unit and property tested):
+
+11. **One page row per page id.** Writing the same page twice leaves one row (`test/unit/sqlite.test.ts`).
+12. **Stored equals live.** A shift reloaded from SQLite equals its live snapshot.
+13. **Legend round trip.** Every valid code splits into five labelled parts that join back into the same code (`web/test/lib.test.ts`).
+
 ## Known limits at this checkpoint
 
 - The event id dedupe set grows with every accepted event. Fine for a demo run; a long running deployment needs a TTL keyed by bucket.
-- Memory state only. Restarting the server forgets incidents.
-- The simulator acks a fixed number of minutes after the first page reaches the inbox; real ack comes with the UI in M4.
+- A restart ends live shifts. Stored shifts stay readable through `/api/history`.
+- Live shifts are keyed by an unguessable id but there are no accounts. That is fine for a demo with synthetic data only.
+- A deploy record that arrives after the error buckets close is not linked back (eval case E20).
