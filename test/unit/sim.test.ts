@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { GroundedExplainer } from '../../src/explainer/grounded.js';
 import { runSimulation } from '../../src/sim/run.js';
 
 describe('simulation', () => {
   it('is deterministic for the same options', async () => {
+    const explainer = new GroundedExplainer({ timer: () => 0 });
     const opts = {
+      explainer,
       scenario: 'error_burst' as const,
       seed: 9,
       chaos: { seed: 2, duplicateRate: 0.3, maxDelayMs: 30_000 },
