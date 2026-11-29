@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { loadConfig } from '../../src/config.js';
+import { loadConfig, modelSettings } from '../../src/config.js';
 import { buildApp } from '../../src/server/app.js';
 
 const app = buildApp({ logLevel: 'silent', version: 'test' });
@@ -69,5 +69,32 @@ describe('config', () => {
   it('rejects nonsense', () => {
     expect(() => loadConfig({ PORT: 'abc' })).toThrow();
     expect(() => loadConfig({ REDIS_URL: 'not a url' })).toThrow();
+  });
+});
+
+describe('model settings', () => {
+  const full = {
+    EXPLAINER: 'model',
+    MODEL_BASE_URL: 'https://model.invalid/v1',
+    MODEL_NAME: 'm',
+    MODEL_API_KEY: 'placeholder-value',
+    MODEL_INPUT_USD_PER_MTOK: '1',
+    MODEL_OUTPUT_USD_PER_MTOK: '2',
+  };
+
+  it('stays on the local explainer by default', () => {
+    expect(modelSettings(loadConfig({}))).toBeNull();
+  });
+
+  it('stays local when any model value is missing', () => {
+    expect(modelSettings(loadConfig({ ...full, MODEL_API_KEY: '' }))).toBeNull();
+  });
+
+  it('returns settings only when fully configured', () => {
+    expect(modelSettings(loadConfig(full))).toMatchObject({
+      model: 'm',
+      inputUsdPerMTok: 1,
+      outputUsdPerMTok: 2,
+    });
   });
 });
