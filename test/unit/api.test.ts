@@ -112,6 +112,39 @@ describe('live shift api', () => {
     ).toBe(400);
   });
 
+  it('links a late deploy record back on a live shift with a slow deploy feed', async () => {
+    const start = await app.inject({
+      method: 'POST',
+      url: '/api/shifts',
+      payload: { scenario: 'bad_deploy', seed: 6, deployDelaySec: 300 },
+    });
+    expect(start.statusCode).toBe(201);
+    const { id } = start.json<Snap>();
+    const ff = await app.inject({
+      method: 'POST',
+      url: `/api/shifts/${id}/advance`,
+      payload: { minutes: 30 },
+    });
+    const snap = ff.json<
+      Snap & {
+        incidents: { kind: string; relinked?: { from: string } }[];
+        timeline: { type: string }[];
+      }
+    >();
+    expect(snap.incidents).toHaveLength(1);
+    expect(snap.incidents[0]).toMatchObject({
+      kind: 'bad_deploy',
+      relinked: { from: 'error_burst' },
+    });
+    expect(snap.timeline.some((e) => e.type === 'relinked')).toBe(true);
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/api/shifts',
+      payload: { scenario: 'bad_deploy', deployDelaySec: 601 },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
   it('serves the codebook and the spend status', async () => {
     const codebook = await app.inject({ method: 'GET', url: '/api/codebook' });
     expect(codebook.json()).toMatchObject({

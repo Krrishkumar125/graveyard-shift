@@ -73,6 +73,8 @@ const ShiftBody = z
     replays: z.number().int().min(0).max(3).default(0),
     carrierFailures: z.number().int().min(0).max(10).default(0),
     dropLogs: z.boolean().default(false),
+    /** Extra delay on deploy records only, to show a slow deploy feed being linked back. */
+    deployDelaySec: z.number().int().min(0).max(600).default(0),
   })
   .strict();
 
@@ -213,6 +215,7 @@ export function buildApp(opts: AppOptions = {}): FastifyInstance {
       replays: b.replays,
       carrierFailures: b.carrierFailures,
       dropLogs: b.dropLogs,
+      deployDelayMs: b.deployDelaySec * 1000,
       ...(b.chaos
         ? {
             chaos: {

@@ -14,6 +14,7 @@ const settings = {
   messyNetwork: false,
   flakyCarrier: false,
   dropLogs: false,
+  slowDeployFeed: false,
 };
 
 describe('useShift', () => {

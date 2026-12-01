@@ -60,16 +60,29 @@ describe('api client', () => {
   it('maps the form to the request body', () => {
     const base = { scenario: 'error_burst' as const, seed: 7, speed: 60 };
     expect(
-      shiftRequest({ ...base, messyNetwork: false, flakyCarrier: false, dropLogs: false }),
+      shiftRequest({
+        ...base,
+        messyNetwork: false,
+        flakyCarrier: false,
+        dropLogs: false,
+        slowDeployFeed: false,
+      }),
     ).toEqual(base);
     expect(
-      shiftRequest({ ...base, messyNetwork: true, flakyCarrier: true, dropLogs: true }),
+      shiftRequest({
+        ...base,
+        messyNetwork: true,
+        flakyCarrier: true,
+        dropLogs: true,
+        slowDeployFeed: true,
+      }),
     ).toEqual({
       ...base,
       chaos: { seed: 7, duplicateRate: 0.3, maxDelaySec: 60 },
       replays: 1,
       carrierFailures: 2,
       dropLogs: true,
+      deployDelaySec: 300,
     });
   });
 

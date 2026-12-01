@@ -21,6 +21,8 @@ export interface StartShiftInput {
   replays?: number;
   carrierFailures?: number;
   dropLogs?: boolean;
+  /** Extra transport delay for deploy records only. */
+  deployDelayMs?: number;
 }
 
 export interface LiveSnapshot extends ShiftSnapshot {
@@ -87,6 +89,7 @@ export class ShiftManager {
       ...(input.replays ? { replays: input.replays } : {}),
       ...(input.carrierFailures ? { carrierFailures: input.carrierFailures } : {}),
       ...(input.dropLogs ? { dropLogs: true } : {}),
+      ...(input.deployDelayMs ? { deployDelayMs: input.deployDelayMs } : {}),
       ...(repo
         ? {
             onChange: (change) => {

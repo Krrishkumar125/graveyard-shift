@@ -53,6 +53,7 @@ export function shiftRequest(s: ShiftSettings): Record<string, unknown> {
       : {}),
     ...(s.flakyCarrier ? { carrierFailures: 2 } : {}),
     ...(s.dropLogs ? { dropLogs: true } : {}),
+    ...(s.slowDeployFeed ? { deployDelaySec: 300 } : {}),
   };
 }
 

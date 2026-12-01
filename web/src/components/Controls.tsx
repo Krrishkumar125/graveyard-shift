@@ -26,6 +26,7 @@ export function Controls({ busy, running, muted, onStart, onFastForward, onToggl
     messyNetwork: false,
     flakyCarrier: false,
     dropLogs: false,
+    slowDeployFeed: false,
   });
   const set = <K extends keyof ShiftSettings>(key: K, value: ShiftSettings[K]) => {
     setSettings((s) => ({ ...s, [key]: value }));
@@ -97,6 +98,16 @@ export function Controls({ busy, running, muted, onStart, onFastForward, onToggl
           }}
         />
         Logging outage
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={settings.slowDeployFeed}
+          onChange={(e) => {
+            set('slowDeployFeed', e.target.checked);
+          }}
+        />
+        Slow deploy feed
       </label>
       <div className="control-buttons">
         <button type="submit" className="primary" disabled={busy}>

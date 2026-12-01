@@ -21,4 +21,5 @@ export interface ShiftSettings {
   messyNetwork: boolean;
   flakyCarrier: boolean;
   dropLogs: boolean;
+  slowDeployFeed: boolean;
 }
