@@ -1,0 +1,27 @@
+# Render Blueprint for the free web service. Render reads this file when the
+# service is created from the repo (New > Blueprint). Nothing secret lives here.
+services:
+  - type: web
+    name: graveyard-shift
+    runtime: node
+    plan: free
+    region: singapore
+    # Dev dependencies are needed to build the server and the web UI.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: HOST
+        value: 0.0.0.0
+      # Render's proxy adds one X-Forwarded-For hop in front of the app.
+      - key: TRUST_PROXY
+        value: '1'
+      # The free plan has no persistent disk; history lasts until the next restart.
+      - key: DATABASE_PATH
+        value: /tmp/graveyard-shift.db
+      - key: EXPLAINER
+        value: local
+      - key: LOG_LEVEL
+        value: info

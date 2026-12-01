@@ -1,13 +1,13 @@
 {
   "name": "graveyard-shift",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "An on-call service that explains what broke and pages you like it is 1996.",
   "license": "MIT",
   "author": "Krrish Kumar",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.13 <25"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && vite build web",

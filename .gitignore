@@ -4,6 +4,9 @@ dist/
 coverage/
 *.tsbuildinfo
 
+# local SQLite data
+data/
+
 # local environment, never commit values
 .env
 .env.*

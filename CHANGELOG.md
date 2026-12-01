@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (1 Dec 2026)
+
+- Late deploy records are linked back: an open error burst becomes a bad deploy in place, keeps its pages, and the next level carries the new code (eval case E20 now passes)
+- Event id dedupe is time limited per minute bucket, so memory stays flat on a long run
+- Slow deploy feed switch in the pager UI and `deployDelaySec` on `POST /api/shifts`
+- Per visitor rate limits on new shifts, simulations and actions, with `TRUST_PROXY` for reverse proxies
+- Render Blueprint for a free web service and a deploy runbook with the judge path
+
 ## 0.4.0 (29 Nov 2026)
 
 - Web UI: numeric pager with green LCD and beeps, codebook legend, incident timeline with cited evidence, observability panel

@@ -15,7 +15,9 @@ Graveyard Shift watches logs and metrics, opens an incident when something break
 
 Built for Kiroween 2026 (Resurrection: the numeric pager, back from the dead) and Homingo Hack Days Edition 01 (Automation track).
 
-> Status: milestones 1 to 4 are done: detectors, idempotent paging, the grounded explainer with a spend cap and evals, the web pager and SQLite storage. Hosting and the demo video are next. See [`.kiro/specs/graveyard-shift/tasks.md`](.kiro/specs/graveyard-shift/tasks.md).
+**Try it:** live demo on Render's free plan (first load after a quiet spell takes about a minute while it wakes up). <!-- LIVE_URL: put the Render URL here after the first deploy --> Or run it locally in three commands, below. The [judge path](docs/DEPLOY.md#judge-path) walks through the whole thing in two minutes.
+
+> Status: version 0.5.0. Detectors, idempotent paging, late deploy linking, the grounded explainer with a spend cap and evals, the web pager, SQLite storage, per visitor rate limits and a Render Blueprint are done. See [`.kiro/specs/graveyard-shift/tasks.md`](.kiro/specs/graveyard-shift/tasks.md).
 
 ## Why a pager
 
@@ -46,7 +48,7 @@ npm run build
 npm start              # open http://127.0.0.1:3000
 ```
 
-Pick a scenario, press **Start shift**, and press **+5 min** a few times to skip ahead. About four simulated minutes after the fault begins the pager beeps and shows a code. **ACK** stops the escalation; leave it and the page climbs to the next person five minutes later. Tick **Messy network** to shuffle and duplicate the event stream, **Flaky carrier** to make the first delivery attempts fail, or **Logging outage** to watch the explainer say it does not know.
+Pick a scenario, press **Start shift**, and press **+5 min** a few times to skip ahead. About four simulated minutes after the fault begins the pager beeps and shows a code. **ACK** stops the escalation; leave it and the page climbs to the next person five minutes later. Tick **Messy network** to shuffle and duplicate the event stream, **Flaky carrier** to make the first delivery attempts fail, **Logging outage** to watch the explainer say it does not know, or **Slow deploy feed** to hold deploy records back five minutes and watch an error burst turn into a bad deploy when the record finally lands.
 
 ### In the terminal
 
@@ -87,6 +89,12 @@ curl -s -X POST localhost:3000/api/simulations \
 
 Live shifts for the UI: `POST /api/shifts`, `GET /api/shifts/:id`, `POST /api/shifts/:id/incidents/:incidentId/ack` and `/resolve`, `POST /api/shifts/:id/advance`. Stored shifts: `GET /api/history`. The full table is in [design.md](.kiro/specs/graveyard-shift/design.md#http-api).
 
+State changing routes are rate limited per visitor: 10 new shifts or simulations per 10 minutes and 120 actions a minute by default, answered with `429` and `Retry-After` past the limit. Behind a reverse proxy set `TRUST_PROXY` to the number of proxy hops so the limit sees the real visitor.
+
+### Deploy
+
+`render.yaml` describes a free Render web service: no card, no database, no keys. Steps, settings, the cold start and the judge path are in [docs/DEPLOY.md](docs/DEPLOY.md). Any host that runs one long lived Node 22.13+ process works the same way: `npm ci --include=dev && npm run build`, then `npm start` with `HOST=0.0.0.0`.
+
 ### Checks
 
 ```bash
@@ -99,11 +107,12 @@ REDIS_URL=redis://127.0.0.1:6379 npm run test:redis   # BullMQ queue against a r
 
 ## How it keeps to one page
 
-1. **Event ids.** Every event has an id. A seen id is dropped, so replays and duplicate deliveries do nothing.
-2. **Minute buckets with a lateness window.** A bucket is judged only after its minute plus two minutes has passed, and it is judged on the set of events it holds. Arrival order cannot change the result. Anything later than that is counted as late and ignored.
+1. **Event ids.** Every event has an id. A seen id is dropped, so replays and duplicate deliveries do nothing. Ids are remembered per minute bucket for 30 minutes of event time, which is longer than any event can still be accepted, so memory stays flat on a service that runs for weeks.
+2. **Minute buckets with a lateness window.** A bucket is judged only after its minute plus two minutes has passed, and it is judged on the set of events it holds. Arrival order cannot change the result. Anything later than that is counted as late and ignored, with one exception: a late deploy record (below).
 3. **Fingerprints.** `sha256(service, kind, scope)` names the problem. While an incident with that fingerprint is open or acknowledged, new detections fold into it. A bad deploy's scope is its deploy id, so two bad deploys are two incidents.
 4. **Page ids.** A page's id is `<incident>-L<level>`. The delivery queue (BullMQ job id in production) refuses a second copy, and the pager inbox shows a redelivered page once.
 5. **Escalation plans.** Built once when the incident opens; each level is handed out once, in order, and ack or resolve stops the rest.
+6. **Late deploy records.** Deploy feeds are often slower than metrics. A deploy record that misses its minute is still kept if it can explain something, and an open error burst on that service that started after it becomes a bad deploy in place: same incident, same pages already sent, the deploy cited, and the next level paged with the new code.
 
 Each of these is backed by a property test that throws thousands of random orders, duplicates, replays, carrier failures and ack times at it. See [design.md](.kiro/specs/graveyard-shift/design.md#correctness-properties-checked-with-fast-check).
 
@@ -124,9 +133,9 @@ By default a deterministic local explainer does this for free. An optional adapt
 
 | Detection accuracy | Explanation accuracy | False pages | Duplicate pages | Time to page p50 / p95 | Model cost |
 |---|---|---|---|---|---|
-| 95.8% | 95.2% | 0 | 0 | 4 / 7 min after the fault | USD 0 |
+| 100% | 100% | 0 | 0 | 4 / 7 min after the fault | USD 0 |
 
-The one miss is listed in the report: a deploy record that arrives five minutes late is not linked back to the errors it caused.
+The hardest case, a bad deploy whose deploy record arrives five minutes late (E20), used to be paged as a plain error burst. Linking late deploy records back fixed it; a property test now checks every deploy delay up to ten minutes.
 
 ## Detection rules
 
@@ -163,7 +172,7 @@ test/           unit, property and integration tests
 
 Everything is synthetic. Services, responders (Raven, Moth, Wisp, Ash, Fern, The Sexton) and pager cap codes are made up. There are no real logs, people, phone numbers or emails in this repository. No secrets are committed; `.env.example` lists key names only.
 
-Shifts are stored in a local SQLite file (`DATABASE_PATH`, or `:memory:` to keep nothing). The server keeps the newest 200.
+Shifts are stored in a local SQLite file (`DATABASE_PATH`, or `:memory:` to keep nothing). The server keeps the newest 200, and at most 50 live shifts at once.
 
 ## Tools used
 
@@ -172,6 +181,8 @@ Runtime: Node.js (with the built in `node:sqlite`), Fastify, @fastify/static, Zo
 Web: React, Vite, WebAudio for the beeps.
 
 Development: TypeScript, Vitest, fast-check, Testing Library, jsdom, ESLint with typescript-eslint, Prettier, tsx, Puppeteer (core) with headless Chrome for screenshots, GitHub Actions.
+
+Hosting: Render free web service (`render.yaml`).
 
 Models: none by default. The explainer is local and deterministic. The optional model adapter is off and no provider is configured.
 
