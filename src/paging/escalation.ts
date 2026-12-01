@@ -48,30 +48,26 @@ export class EscalationEngine {
     if (this.plans.has(incident.id)) return;
     const chain = onCallChain(incident.openedAt, this.policy.rotation);
     const pages = this.policy.levelDelaysMin.map((delay, i): PageRequest => {
-      const level = i + 1;
       const responder = chain[Math.min(i, chain.length - 1)];
       if (!responder) throw new Error('empty on-call chain');
-      const code = encodePagerCode({
-        severity: incident.severity,
-        kind: incident.kind,
-        service: incident.service,
-        seq: incident.seq,
-        level,
-      });
-      return {
-        pageId: `${incident.id}-L${level}`,
-        incidentId: incident.id,
-        level,
-        responder,
-        code,
-        text: `${incident.severity} ${incident.service} ${incident.kind.replace('_', ' ')} #${incident.seq} L${level}`,
-        service: incident.service,
-        kind: incident.kind,
-        severity: incident.severity,
-        scheduledAt: incident.openedAt + delay * MINUTE,
-      };
+      return pageFor(incident, i + 1, responder, incident.openedAt + delay * MINUTE);
     });
     this.plans.set(incident.id, { incident, pages, next: 0, stopped: false });
+  }
+
+  /**
+   * The incident's kind or severity changed after it opened. Pages already
+   * sent stay as they were; every level not sent yet gets the new code, with
+   * the same page id, responder and time, so nothing is paged twice.
+   */
+  refresh(incident: Incident): void {
+    const plan = this.plans.get(incident.id);
+    if (!plan) return;
+    plan.incident = incident;
+    for (let i = plan.next; i < plan.pages.length; i++) {
+      const old = plan.pages[i];
+      if (old) plan.pages[i] = pageFor(incident, old.level, old.responder, old.scheduledAt);
+    }
   }
 
   /** Stop paging for this incident, for ack or resolve. */
@@ -104,4 +100,31 @@ export class EscalationEngine {
     }
     return min;
   }
+}
+
+function pageFor(
+  incident: Incident,
+  level: number,
+  responder: PageRequest['responder'],
+  scheduledAt: number,
+): PageRequest {
+  const code = encodePagerCode({
+    severity: incident.severity,
+    kind: incident.kind,
+    service: incident.service,
+    seq: incident.seq,
+    level,
+  });
+  return {
+    pageId: `${incident.id}-L${level}`,
+    incidentId: incident.id,
+    level,
+    responder,
+    code,
+    text: `${incident.severity} ${incident.service} ${incident.kind.replace('_', ' ')} #${incident.seq} L${level}`,
+    service: incident.service,
+    kind: incident.kind,
+    severity: incident.severity,
+    scheduledAt,
+  };
 }

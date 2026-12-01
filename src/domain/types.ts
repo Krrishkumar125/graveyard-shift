@@ -69,6 +69,8 @@ export interface Detection {
   scope: string;
   /** Start of the minute bucket that triggered, epoch ms. */
   bucketStart: number;
+  /** Start of the first bucket in the window that triggered, epoch ms. */
+  windowStart: number;
   /** The worst value seen in the triggering window, used by the severity rules. */
   peak: number;
   /** Ids of the events that support this detection. */
@@ -88,10 +90,14 @@ export interface Incident {
   severity: Severity;
   status: IncidentStatus;
   openedAt: number;
+  /** Start of the first bucket in the window that opened this incident. */
+  windowStart: number;
   acknowledgedAt?: number;
   resolvedAt?: number;
   peak: number;
   evidenceIds: string[];
   /** Detections that matched this open incident and were folded into it. */
   suppressedDetections: number;
+  /** Set when a late deploy record changed the kind after the incident opened. */
+  relinked?: { from: IncidentKind; deployId: string; at: number };
 }

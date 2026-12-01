@@ -34,7 +34,7 @@ Status as of 29 Nov 2026. Checked items are in the tree with passing tests.
 - [x] 22. Spend meter: USD 5 for 21 Nov to 6 Dec 2026, USD 2 per IST calendar month after, per day caps, reserve then commit, refuse path tested (requirement 8.2)
 - [x] 23. Optional model explainer for any OpenAI compatible API, off unless fully configured, worst case reserved before each call, falls back to local (requirement 8.2)
 - [x] 24. Eval suite of 24 scripted scenarios, `npm run eval`, report in `docs/eval-report.md`, eval step in CI (requirement 8.3)
-- [ ] 24a. Known gap from the eval: a deploy record that arrives after the error buckets close is not linked back (E20). Fix idea: re-check open error bursts when a late deploy arrives.
+- [x] 24a. Late deploy records are linked back to an open error burst, which becomes a bad deploy in place (E20 now passes). Event id dedupe is time limited per minute bucket (requirements 3.1, 3.7)
 
 ## Milestone 4: pager UI, timeline, observability
 

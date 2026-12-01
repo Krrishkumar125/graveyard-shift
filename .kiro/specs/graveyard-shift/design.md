@@ -127,10 +127,15 @@ Correctness properties added in milestone 4 (unit and property tested):
 11. **One page row per page id.** Writing the same page twice leaves one row (`test/unit/sqlite.test.ts`).
 12. **Stored equals live.** A shift reloaded from SQLite equals its live snapshot.
 13. **Legend round trip.** Every valid code splits into five labelled parts that join back into the same code (`web/test/lib.test.ts`).
+14. **Slow deploy feed.** For any seed, any deploy delay up to 10 minutes and any shuffle and duplication within the lateness window, a bad deploy ends as exactly one bad deploy incident, explained as a bad deploy, with one entry per incident and level (`test/property/late-deploy.property.test.ts`).
 
 ## Known limits at this checkpoint
 
-- The event id dedupe set grows with every accepted event. Fine for a demo run; a long running deployment needs a TTL keyed by bucket.
 - A restart ends live shifts. Stored shifts stay readable through `/api/history`.
 - Live shifts are keyed by an unguessable id but there are no accounts. That is fine for a demo with synthetic data only.
-- A deploy record that arrives after the error buckets close is not linked back (eval case E20).
+
+## Late deploy records (task 24a)
+
+A deploy feed is often slower than metrics. Before this change a deploy record that missed its minute was dropped as late, so a bad deploy was paged as a plain error burst (eval case E20). Now the pipeline keeps a late deploy record if it is recent enough to matter (deploy lookback plus the error window), adds it to the evidence and to the deploys the rules look at, and hands it to the shift. The incident store looks for an active error burst on the same service that the deploy could explain and turns it into a bad deploy in place. The incident keeps its id and the pages already sent; the escalation engine rebuilds only the levels not sent yet, so the next page shows the new code and nobody gets the same level twice. If the deploy already has its own open incident the two are left apart rather than merged.
+
+Event id dedupe is now kept per service and per minute bucket and forgotten by event time after the dedupe window. The window is never shorter than the time in which an event can still be accepted, so a duplicate is always caught while it could still do harm, and memory stays flat on a long running service.

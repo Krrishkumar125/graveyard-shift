@@ -58,6 +58,7 @@ export function evaluate(
       kind: 'latency_spike',
       scope: 'open',
       bucketStart: current.start,
+      windowStart: lat[0]?.start ?? current.start,
       peak: Math.max(...lat.map((b) => b.latency?.value ?? 0)),
       evidenceIds: [
         ...lat.flatMap((b) => (b.latency ? [b.latency.id] : [])),
@@ -86,6 +87,7 @@ export function evaluate(
       kind: suspect ? 'bad_deploy' : 'error_burst',
       scope: suspect ? suspect.deployId : 'open',
       bucketStart: current.start,
+      windowStart: firstStart,
       peak: Math.max(...err.map((b) => b.errorRate?.value ?? 0)),
       evidenceIds: suspect ? [suspect.id, ...evidenceIds] : evidenceIds,
     });
@@ -107,6 +109,7 @@ export function evaluate(
         kind: 'queue_backlog',
         scope: 'open',
         bucketStart: current.start,
+        windowStart: q[0]?.start ?? current.start,
         peak: last,
         evidenceIds: [
           ...q.flatMap((b) => (b.queueDepth ? [b.queueDepth.id] : [])),

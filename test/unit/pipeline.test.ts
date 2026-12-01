@@ -29,7 +29,7 @@ describe('detection pipeline', () => {
   });
 
   it('waits for the lateness window before judging a bucket', () => {
-    const p = new DetectionPipeline(2 * MINUTE);
+    const p = new DetectionPipeline({ latenessMs: 2 * MINUTE });
     p.ingest(metric('a', 0, 0.3));
     p.ingest(metric('b', 1, 0.3));
     expect(p.close(T0 + 3 * MINUTE - 1)).toEqual([]);
@@ -38,7 +38,7 @@ describe('detection pipeline', () => {
   });
 
   it('counts events for an already judged bucket as late and ignores them', () => {
-    const p = new DetectionPipeline(0);
+    const p = new DetectionPipeline({ latenessMs: 0 });
     p.ingest(metric('a', 0, 0.01));
     p.close(T0 + 5 * MINUTE);
     expect(p.ingest(metric('b', 1, 0.9))).toBe('late');
@@ -46,7 +46,7 @@ describe('detection pipeline', () => {
   });
 
   it('accepts events that arrive out of order before their bucket closes', () => {
-    const p = new DetectionPipeline(2 * MINUTE);
+    const p = new DetectionPipeline({ latenessMs: 2 * MINUTE });
     expect(p.ingest(metric('b', 1, 0.3))).toBe('accepted');
     expect(p.ingest(metric('a', 0, 0.3))).toBe('accepted');
     expect(p.close(T0 + 10 * MINUTE).map((d) => d.kind)).toContain('error_burst');

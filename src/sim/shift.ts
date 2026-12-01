@@ -1,4 +1,5 @@
 import { DetectionPipeline } from '../detectors/pipeline.js';
+import { THRESHOLDS } from '../detectors/rules.js';
 import { describeEvent } from '../evidence/store.js';
 import type { Incident, IncidentKind, TelemetryEvent } from '../domain/types.js';
 import { GroundedExplainer } from '../explainer/grounded.js';
@@ -74,6 +75,15 @@ export type TimelineEntry =
       code: string;
       responder: string;
     }
+  | {
+      ts: number;
+      type: 'relinked';
+      incidentId: string;
+      from: IncidentKind;
+      kind: IncidentKind;
+      severity: Incident['severity'];
+      deployId: string;
+    }
   | { ts: number; type: 'delivered'; incidentId: string; pageId: string; code: string }
   | { ts: number; type: 'dead_letter'; incidentId: string; pageId: string; code: string }
   | { ts: number; type: 'acknowledged' | 'resolved'; incidentId: string; by: 'responder' | 'user' };
@@ -91,6 +101,10 @@ export interface ShiftStats {
   eventsAccepted: number;
   duplicateEventsDropped: number;
   lateEvents: number;
+  /** Deploy records that arrived after their minute was judged. */
+  lateDeploys: number;
+  /** Incidents whose kind changed because a late deploy record was linked back. */
+  incidentsRelinked: number;
   invalidEvents: number;
   incidentsOpened: number;
   detectionsSuppressed: number;
@@ -190,7 +204,7 @@ export class Shift {
       opts.deployDelayMs ?? 0,
     );
 
-    this.pipeline = new DetectionPipeline(latenessMs);
+    this.pipeline = new DetectionPipeline({ latenessMs });
     this.engine = new EscalationEngine(policy);
     this.inbox = new PagerInbox(() => this.clock.now());
     const notifier = new FlakyNotifier(this.inbox, failFirst(opts.carrierFailures ?? 0));
@@ -283,6 +297,26 @@ export class Shift {
       this.cursor++;
     }
 
+    // A deploy record that came in after its minute was judged may explain an
+    // error burst that is already open. Link it before new detections close,
+    // so the next bucket's bad deploy detection folds into the same incident.
+    for (const deploy of this.pipeline.takeLateDeploys()) {
+      const incident = this.store.linkLateDeploy(deploy, THRESHOLDS.deployLookbackMs, now);
+      if (!incident?.relinked) continue;
+      this.engine.refresh(incident);
+      this.push({
+        ts: now,
+        type: 'relinked',
+        incidentId: incident.id,
+        from: incident.relinked.from,
+        kind: incident.kind,
+        severity: incident.severity,
+        deployId: incident.relinked.deployId,
+      });
+      await this.explain(incident, now);
+      this.emitIncident(incident);
+    }
+
     for (const detection of this.pipeline.close(now)) {
       const outcome = this.store.record(detection, now);
       if (outcome.type === 'opened') {
@@ -295,23 +329,7 @@ export class Shift {
           kind: incident.kind,
           severity: incident.severity,
         });
-        // The explainer gets a frozen copy: it can read the incident, never change it.
-        const explanation = await this.explainer.explain({
-          incident: Object.freeze({
-            ...incident,
-            evidenceIds: Object.freeze([...incident.evidenceIds]) as string[],
-          }),
-          evidence: this.pipeline.evidence.pick(incident.evidenceIds),
-          now,
-        });
-        this.explanations.set(incident.id, { explanation, at: now });
-        this.push({
-          ts: now,
-          type: 'explained',
-          incidentId: incident.id,
-          status: explanation.status,
-          source: explanation.source,
-        });
+        await this.explain(incident, now);
       }
       this.emitIncident(outcome.incident);
     }
@@ -367,6 +385,27 @@ export class Shift {
         code: dead.page.code,
       });
     }
+  }
+
+  private async explain(incident: Incident, now: number): Promise<void> {
+    // The explainer gets a frozen copy: it can read the incident, never change it.
+    const explanation = await this.explainer.explain({
+      incident: Object.freeze({
+        ...incident,
+        evidenceIds: Object.freeze([...incident.evidenceIds]) as string[],
+        ...(incident.relinked ? { relinked: Object.freeze({ ...incident.relinked }) } : {}),
+      }),
+      evidence: this.pipeline.evidence.pick(incident.evidenceIds),
+      now,
+    });
+    this.explanations.set(incident.id, { explanation, at: now });
+    this.push({
+      ts: now,
+      type: 'explained',
+      incidentId: incident.id,
+      status: explanation.status,
+      source: explanation.source,
+    });
   }
 
   private ack(incidentId: string, by: 'responder' | 'user'): IncidentView {
@@ -430,6 +469,8 @@ export class Shift {
       eventsAccepted: this.pipeline.stats.accepted,
       duplicateEventsDropped: this.pipeline.stats.duplicates,
       lateEvents: this.pipeline.stats.late,
+      lateDeploys: this.pipeline.stats.lateDeploys,
+      incidentsRelinked: this.store.stats.relinked,
       invalidEvents: this.pipeline.stats.invalid,
       incidentsOpened: this.store.stats.opened,
       detectionsSuppressed: this.store.stats.suppressed,

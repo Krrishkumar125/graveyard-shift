@@ -39,7 +39,11 @@ describe('simulation', () => {
     expect(r.incidents).toHaveLength(1);
     expect(r.incidents[0]?.status).toBe('resolved');
     expect(r.inbox).toHaveLength(1);
-    expect(r.stats.duplicateEventsDropped).toBe(r.stats.eventsGenerated * 3);
+    // Every replayed delivery is turned away: as a duplicate while its id is
+    // still remembered, as late once its minute is older than the dedupe window.
+    expect(r.stats.eventsAccepted).toBe(r.stats.eventsGenerated);
+    expect(r.stats.duplicateEventsDropped + r.stats.lateEvents).toBe(r.stats.eventsGenerated * 3);
+    expect(r.stats.incidentsRelinked).toBe(0);
   });
 
   it('opens a new incident if someone resolves it while the fault is still live', async () => {

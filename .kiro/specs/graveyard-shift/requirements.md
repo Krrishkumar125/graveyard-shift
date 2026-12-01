@@ -45,12 +45,13 @@ All data is synthetic. There are no real systems, people, phone numbers or email
 
 **User story:** As an on-call engineer, I want exactly one page per problem, so that a noisy night does not become a sleepless one.
 
-1. THE system SHALL drop any event whose id it has already accepted.
-2. WHEN an event arrives for a bucket that was already evaluated THE system SHALL count it as late and ignore it.
+1. THE system SHALL drop any event whose id it has already accepted, for as long as an event for that minute could still be accepted. Ids are forgotten by event time after a dedupe window (default 30 minutes, never shorter than the late deploy horizon plus the lateness), so memory stays bounded on a long running service.
+2. WHEN an event arrives for a bucket that was already evaluated THE system SHALL count it as late and ignore it, except as in 3.7.
 3. WHILE an incident with a fingerprint is open or acknowledged THE system SHALL fold any matching detection into it instead of opening a new incident.
 4. WHEN an incident is resolved and the same fault is detected again THE system SHALL open a new incident.
 5. THE system SHALL give every page an idempotency key built from the incident id and escalation level, and SHALL NOT queue the same key twice.
 6. FOR ANY order, duplication or replay of the events of a scenario delivered within the lateness window, THE system SHALL open the same incidents and send exactly one page per incident and level.
+7. WHEN a deploy record arrives after its minute was evaluated, but no more than the deploy lookback plus the error window before the next minute to evaluate, THE system SHALL keep it as evidence and, IF an open or acknowledged error burst on the same service started within the deploy lookback after that deploy and opened after it, SHALL turn that incident into a bad deploy in place: same incident id, same pages already sent, new kind, scope and severity, the deploy cited, a `relinked` timeline entry, a fresh explanation, and the new pager code on every level not sent yet.
 
 ### Requirement 4: On-call routing and escalation
 

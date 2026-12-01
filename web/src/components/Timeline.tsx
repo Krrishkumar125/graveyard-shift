@@ -11,6 +11,8 @@ function describe(e: TimelineEntry): string {
         : `could not explain (${e.source})`;
     case 'paged':
       return `page L${e.level} queued for ${e.responder}`;
+    case 'relinked':
+      return `late deploy ${e.deployId} linked: ${label(e.from)} is now ${e.severity} ${label(e.kind)}`;
     case 'delivered':
       return `page ${e.code} delivered`;
     case 'dead_letter':
@@ -88,6 +90,12 @@ export function Timeline({ snapshot }: { snapshot: LiveSnapshot }) {
                     : ''}
                 </span>
               </header>
+              {i.relinked ? (
+                <p className="muted relinked">
+                  Opened as {label(i.relinked.from)}. Deploy {i.relinked.deployId} arrived late and
+                  was linked back at {clock(i.relinked.at)}.
+                </p>
+              ) : null}
               <Explanation incident={i} evidence={evidence} />
             </article>
           );

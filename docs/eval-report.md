@@ -9,8 +9,8 @@ Explainer: local (deterministic, no model calls). Result: **PASS** (duplicate pa
 | Metric | Value |
 |---|---|
 | Scenarios | 24 (21 with a fault, 3 quiet) |
-| Detection accuracy | 95.8% |
-| Explanation accuracy | 95.2% of 21 incidents |
+| Detection accuracy | 100% |
+| Explanation accuracy | 100% of 21 incidents |
 | False pages | 0 |
 | Duplicate pages | 0 |
 | Unexpected dead letters | 0 |
@@ -44,7 +44,7 @@ Time to page includes the two minutes of bad data the rules need, the two minute
 | E17 | Queue backlog during a logging outage | queue_backlog | queue_backlog | unknown | yes | 1 | 0 | 0 | 6.00 min |
 | E18 | Bad deploy during a logging outage (deploy record still there) | bad_deploy | bad_deploy | bad_deploy | yes | 1 | 0 | 0 | 4.00 min |
 | E19 | Errors 20 min after an unrelated deploy (red herring) | error_burst | error_burst | error_burst | yes | 1 | 0 | 0 | 4.00 min |
-| E20 | Bad deploy whose deploy record arrives 5 min late (hard case) | bad_deploy | error_burst | error_burst | NO | 1 | 0 | 0 | 4.00 min |
+| E20 | Bad deploy whose deploy record arrives 5 min late (hard case) | bad_deploy | bad_deploy | bad_deploy | yes | 1 | 0 | 0 | 4.00 min |
 | E21 | Quiet night, every event delivered twice | none | none | n/a | n/a | 0 | 0 | 0 | n/a |
 | E22 | 5xx burst with the pager carrier down | error_burst | error_burst | error_burst | yes | 0 | 0 | 3 (expected) | n/a |
 | E23 | Queue backlog with events up to 6 min late | queue_backlog | queue_backlog | queue_backlog | yes | 1 | 0 | 0 | 12.00 min |
@@ -52,7 +52,7 @@ Time to page includes the two minutes of bad data the rules need, the two minute
 
 ## Misses
 
-- **E20 Bad deploy whose deploy record arrives 5 min late (hard case).** Fault was bad_deploy, detected error_burst, explained as error_burst (expected bad_deploy). Explanation: "ledger error rate hit 23% for 2 min with no deploy in the evidence window. Logs: "TypeError: cannot read balance of undefined" (500)."
+None.
 
 ## Sample explanations
 

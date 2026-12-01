@@ -52,9 +52,18 @@ describe('property: no double page', () => {
               result.inbox.filter((e) => e.page.incidentId === incident.id && e.page.level === 1),
             ).toHaveLength(1);
           }
-          expect(result.stats.lateEvents).toBe(0);
+          // Live deliveries are all inside the lateness window, so every event is
+          // accepted once. Anything rejected (duplicate or, for replays older
+          // than the dedupe window, late) is a redelivery.
           expect(result.stats.deadLettered).toBe(0);
           expect(result.stats.eventsAccepted).toBe(result.stats.eventsGenerated);
+          expect(
+            result.stats.eventsAccepted +
+              result.stats.duplicateEventsDropped +
+              result.stats.lateEvents,
+          ).toBe(result.stats.deliveries);
+          if (replays === 0) expect(result.stats.lateEvents).toBe(0);
+          expect(result.stats.lateDeploys).toBe(0);
         },
       ),
       { numRuns: 80 },
@@ -71,7 +80,7 @@ describe('property: no double page', () => {
         (kind, s, shuffleSeed, copies) => {
           const events = generate({ scenario: kind, seed: s });
           const end = T0 + 90 * MINUTE;
-          const ordered = new DetectionPipeline(LATENESS);
+          const ordered = new DetectionPipeline({ latenessMs: LATENESS });
           for (const e of events) ordered.ingest(e);
           const expected = ordered.close(end);
 
@@ -85,7 +94,7 @@ describe('property: no double page', () => {
               ),
               { seed: shuffleSeed, numRuns: 1 },
             )[0] ?? [];
-          const pipeline = new DetectionPipeline(LATENESS);
+          const pipeline = new DetectionPipeline({ latenessMs: LATENESS });
           for (const i of messy) pipeline.ingest(events[i % events.length]);
           expect(pipeline.close(end)).toEqual(expected);
           expect(pipeline.stats.duplicates).toBe(events.length * (copies - 1));
@@ -130,7 +139,10 @@ describe('property: no double page', () => {
       fc.property(fc.array(det, { minLength: 1, maxLength: 200 }), (dets) => {
         const store = new IncidentStore();
         for (const d of dets) {
-          store.record({ ...d, scope: 'open', bucketStart: T0, evidenceIds: [] }, T0);
+          store.record(
+            { ...d, scope: 'open', bucketStart: T0, windowStart: T0, evidenceIds: [] },
+            T0,
+          );
         }
         const distinct = new Set(dets.map((d) => `${d.service}|${d.kind}`));
         expect(store.list()).toHaveLength(distinct.size);

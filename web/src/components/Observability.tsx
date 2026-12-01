@@ -22,6 +22,7 @@ export function Observability({
     ['events accepted', s.eventsAccepted],
     ['duplicates dropped', s.duplicateEventsDropped],
     ['late events', s.lateEvents],
+    ['late deploys linked', `${s.incidentsRelinked}/${s.lateDeploys}`],
     ['detections folded', s.detectionsSuppressed],
     ['pages delivered', s.pagesDelivered],
     ['duplicate pages blocked', s.duplicatePagesBlocked],

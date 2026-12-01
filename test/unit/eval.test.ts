@@ -12,7 +12,7 @@ describe('eval harness', () => {
     expect(EVAL_CASES.some((c) => c.expectedExplanation === 'unknown')).toBe(true);
   });
 
-  it('passes with zero duplicate and false pages and reports one honest miss', async () => {
+  it('passes with zero duplicate and false pages and no misses', async () => {
     const { results, summary } = await runEval(
       EVAL_CASES,
       new GroundedExplainer({ timer: () => 0 }),
@@ -24,7 +24,8 @@ describe('eval harness', () => {
       unexpectedDeadLetters: 0,
     });
     expect(summary.explanationAccuracy).toBeGreaterThanOrEqual(0.9);
-    expect(results.filter((r) => r.explanationCorrect === false).map((r) => r.id)).toEqual(['E20']);
+    expect(results.filter((r) => r.explanationCorrect === false).map((r) => r.id)).toEqual([]);
+    expect(results.filter((r) => !r.detectionCorrect).map((r) => r.id)).toEqual([]);
     const report = renderReport(summary, results, 'local');
     expect(report).toContain('| Duplicate pages | 0 |');
     expect(report).not.toMatch(/[\u2013\u2014]/);
