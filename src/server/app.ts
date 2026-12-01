@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { GroundedExplainer } from '../explainer/grounded.js';
 import { SCENARIOS, SCENARIO_KINDS } from '../generator/scenarios.js';
@@ -11,6 +11,7 @@ import { policyWithStep } from '../paging/escalation.js';
 import type { SqliteRepository } from '../persistence/sqlite.js';
 import { runSimulation, type SimulationOptions } from '../sim/run.js';
 import { SpendMeter } from '../spend/meter.js';
+import { RateLimiter, type RateRule } from './rate-limit.js';
 import { IncidentNotFound, ShiftManager, ShiftNotFound } from './shifts.js';
 
 export interface AppOptions {
@@ -24,7 +25,19 @@ export interface AppOptions {
   /** Folder with the built web UI. Defaults to web/dist next to the package. */
   webRoot?: string | null;
   now?: () => number;
+  /** Proxy hops to trust for the client address (Fastify trustProxy). 0 means none. */
+  trustProxy?: number;
+  /**
+   * Per client address limits. `newShifts` covers POST /api/shifts and
+   * POST /api/simulations; `actions` covers ack, resolve and advance.
+   */
+  rateLimits?: { newShifts: RateRule; actions: RateRule };
 }
+
+export const DEFAULT_RATE_LIMITS = {
+  newShifts: { limit: 10, windowMs: 10 * 60_000 },
+  actions: { limit: 120, windowMs: 60_000 },
+} as const satisfies AppOptions['rateLimits'];
 
 const Seed = z
   .number()
@@ -77,6 +90,30 @@ function badRequest(reply: FastifyReply, error: z.ZodError): FastifyReply {
   return reply.code(400).send({ error: 'invalid_request', issues: z.treeifyError(error) });
 }
 
+function trustHops(hops: number): false | ((addr: string, hop: number) => boolean) {
+  return hops > 0 ? (_addr, hop) => hop < hops : false;
+}
+
+/**
+ * A preHandler that counts the request against `limiter` by client address
+ * and answers 429 with Retry-After once the address is over its limit.
+ */
+function limited(limiter: RateLimiter, now: () => number, scope: string) {
+  return async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
+    const d = limiter.take(req.ip, now());
+    const resetSec = Math.max(1, Math.ceil(d.resetMs / 1000));
+    void reply.header('RateLimit-Limit', d.limit);
+    void reply.header('RateLimit-Remaining', d.remaining);
+    void reply.header('RateLimit-Reset', resetSec);
+    if (d.allowed) return;
+    req.log.warn({ scope }, 'rate limited');
+    await reply
+      .code(429)
+      .header('Retry-After', resetSec)
+      .send({ error: 'rate_limited', scope, retryAfterSec: resetSec });
+  };
+}
+
 export function buildApp(opts: AppOptions = {}): FastifyInstance {
   const app = Fastify({
     logger: {
@@ -84,6 +121,9 @@ export function buildApp(opts: AppOptions = {}): FastifyInstance {
       redact: ['req.headers.authorization', 'req.headers.cookie'],
     },
     bodyLimit: 16 * 1024,
+    // Trust exactly this many proxy hops for req.ip. With none, req.ip is the
+    // socket address and X-Forwarded-For is ignored, so it cannot be spoofed.
+    trustProxy: trustHops(opts.trustProxy ?? 0),
   });
   const escalateAfterMin = opts.escalateAfterMin ?? 5;
   const explainer = opts.explainer ?? new GroundedExplainer();
@@ -95,6 +135,10 @@ export function buildApp(opts: AppOptions = {}): FastifyInstance {
   };
   if (opts.repo) managerOpts.repo = opts.repo;
   const manager = opts.manager ?? new ShiftManager(managerOpts);
+
+  const limits = opts.rateLimits ?? DEFAULT_RATE_LIMITS;
+  const limitNewShifts = limited(new RateLimiter(limits.newShifts), now, 'new_shifts');
+  const limitActions = limited(new RateLimiter(limits.actions), now, 'actions');
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof ShiftNotFound) return reply.code(404).send({ error: 'shift_not_found' });
@@ -135,7 +179,7 @@ export function buildApp(opts: AppOptions = {}): FastifyInstance {
     };
   });
 
-  app.post('/api/simulations', async (req, reply) => {
+  app.post('/api/simulations', { preHandler: limitNewShifts }, async (req, reply) => {
     const parsed = SimulationBody.safeParse(req.body ?? {});
     if (!parsed.success) return badRequest(reply, parsed.error);
     const body = parsed.data;
@@ -158,7 +202,7 @@ export function buildApp(opts: AppOptions = {}): FastifyInstance {
     return runSimulation(options);
   });
 
-  app.post('/api/shifts', async (req, reply) => {
+  app.post('/api/shifts', { preHandler: limitNewShifts }, async (req, reply) => {
     const parsed = ShiftBody.safeParse(req.body ?? {});
     if (!parsed.success) return badRequest(reply, parsed.error);
     const b = parsed.data;
@@ -188,19 +232,27 @@ export function buildApp(opts: AppOptions = {}): FastifyInstance {
     return manager.get(p.data.id);
   });
 
-  app.post('/api/shifts/:id/incidents/:incidentId/ack', async (req, reply) => {
-    const p = IncidentParams.safeParse(req.params);
-    if (!p.success) return badRequest(reply, p.error);
-    return manager.acknowledge(p.data.id, p.data.incidentId);
-  });
+  app.post(
+    '/api/shifts/:id/incidents/:incidentId/ack',
+    { preHandler: limitActions },
+    async (req, reply) => {
+      const p = IncidentParams.safeParse(req.params);
+      if (!p.success) return badRequest(reply, p.error);
+      return manager.acknowledge(p.data.id, p.data.incidentId);
+    },
+  );
 
-  app.post('/api/shifts/:id/incidents/:incidentId/resolve', async (req, reply) => {
-    const p = IncidentParams.safeParse(req.params);
-    if (!p.success) return badRequest(reply, p.error);
-    return manager.resolve(p.data.id, p.data.incidentId);
-  });
+  app.post(
+    '/api/shifts/:id/incidents/:incidentId/resolve',
+    { preHandler: limitActions },
+    async (req, reply) => {
+      const p = IncidentParams.safeParse(req.params);
+      if (!p.success) return badRequest(reply, p.error);
+      return manager.resolve(p.data.id, p.data.incidentId);
+    },
+  );
 
-  app.post('/api/shifts/:id/advance', async (req, reply) => {
+  app.post('/api/shifts/:id/advance', { preHandler: limitActions }, async (req, reply) => {
     const p = IdParams.safeParse(req.params);
     const b = AdvanceBody.safeParse(req.body ?? {});
     if (!p.success) return badRequest(reply, p.error);

@@ -5,6 +5,16 @@ const EnvSchema = z.object({
   HOST: z.string().min(1).default('127.0.0.1'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   REDIS_URL: z.url().optional(),
+  /**
+   * How many proxy hops in front of the app to trust for the client address.
+   * 0 (default) uses the socket address. Set 1 behind one reverse proxy, as on
+   * Render, so rate limits key on the real client and not on the proxy.
+   */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  /** New shifts and batch simulations per client address per 10 minutes. */
+  RATE_LIMIT_NEW_SHIFTS: z.coerce.number().int().min(1).max(10_000).default(10),
+  /** Ack, resolve and fast forward calls per client address per minute. */
+  RATE_LIMIT_ACTIONS: z.coerce.number().int().min(1).max(100_000).default(120),
   ESCALATE_AFTER_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
   /** SQLite file for incidents, pages, timeline and the spend ledger. ":memory:" keeps nothing. */
   DATABASE_PATH: z.string().min(1).default('data/graveyard-shift.db'),

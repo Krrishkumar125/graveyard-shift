@@ -83,6 +83,8 @@ All data is synthetic. There are no real systems, people, phone numbers or email
 1. THE server SHALL expose `GET /health`, `GET /api/scenarios` and `POST /api/simulations`.
 2. THE simulation endpoint SHALL validate its input and reject unknown fields or out of range values with HTTP 400.
 3. THE judge path SHALL need no login. (Hosting comes in a later milestone.)
+4. THE server SHALL limit each client address to a set number of new shifts and batch simulations per 10 minutes (default 10) and of ack, resolve and fast forward calls per minute (default 120), and SHALL answer over the limit with HTTP 429, a `Retry-After` header and `{ error: "rate_limited", scope, retryAfterSec }`. Reads are not limited.
+5. THE client address SHALL be the socket address unless the operator sets `TRUST_PROXY` to the number of proxy hops in front of the app; only those hops of `X-Forwarded-For` are trusted, so a forged header cannot dodge the limit.
 
 ### Requirement 8: Grounded explainer and spend cap (milestone 3)
 

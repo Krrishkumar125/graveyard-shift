@@ -44,6 +44,11 @@ Status as of 29 Nov 2026. Checked items are in the tree with passing tests.
 - [x] 28. SQLite persistence for shifts, incidents, pages, timeline and the spend ledger (requirement 10)
 - [x] 29. Phone and laptop widths checked with headless Chrome screenshots in `docs/screenshots/` (requirement 9.7)
 
+## Hardening before a public URL
+
+- [x] 29a. Per client address rate limits on new shifts, simulations and actions, 429 with Retry-After, `TRUST_PROXY` hop count (requirements 7.4, 7.5)
+- [x] 29b. Render free tier blueprint, Node pinned to 22, `HOST=0.0.0.0`, health check, docs/DEPLOY.md runbook
+
 ## Milestone 5 onward (owner gated)
 
 - [ ] 30. Free tier host chosen and deployed by the owner, judge path documented

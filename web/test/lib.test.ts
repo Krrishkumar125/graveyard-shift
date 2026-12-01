@@ -93,4 +93,21 @@ describe('api client', () => {
       code: 'shift_not_found',
     });
   });
+
+  it('turns a rate limit answer into a plain message with the wait', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ error: 'rate_limited', retryAfterSec: 42 }), {
+          status: 429,
+        }),
+      ),
+    );
+    const api = createApi(fetchImpl);
+    await expect(api.getShift('abc')).rejects.toMatchObject({
+      status: 429,
+      code: 'rate_limited',
+      retryAfterSec: 42,
+      message: 'Too many requests from this address. Try again in 42 s.',
+    });
+  });
 });

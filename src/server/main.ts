@@ -3,6 +3,7 @@ import { GroundedExplainer } from '../explainer/grounded.js';
 import { ModelExplainer } from '../explainer/model.js';
 import { SqliteRepository } from '../persistence/sqlite.js';
 import { SpendMeter } from '../spend/meter.js';
+import { MINUTE } from '../util/clock.js';
 import { buildApp } from './app.js';
 import { ShiftManager } from './shifts.js';
 
@@ -24,6 +25,11 @@ const app = buildApp({
   meter,
   manager,
   version: process.env.npm_package_version ?? 'dev',
+  trustProxy: config.TRUST_PROXY,
+  rateLimits: {
+    newShifts: { limit: config.RATE_LIMIT_NEW_SHIFTS, windowMs: 10 * MINUTE },
+    actions: { limit: config.RATE_LIMIT_ACTIONS, windowMs: MINUTE },
+  },
 });
 
 if (config.EXPLAINER === 'model' && !model) {

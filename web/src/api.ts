@@ -4,8 +4,13 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly retryAfterSec?: number,
   ) {
-    super(`${status} ${code}`);
+    super(
+      status === 429
+        ? `Too many requests from this address. Try again in ${retryAfterSec ?? 60} s.`
+        : `${status} ${code}`,
+    );
   }
 }
 
@@ -31,8 +36,8 @@ async function call<T>(
   }
   const res = await fetchImpl(url, init);
   if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new ApiError(res.status, err.error ?? 'request_failed');
+    const err = (await res.json().catch(() => ({}))) as { error?: string; retryAfterSec?: number };
+    throw new ApiError(res.status, err.error ?? 'request_failed', err.retryAfterSec);
   }
   return (await res.json()) as T;
 }
