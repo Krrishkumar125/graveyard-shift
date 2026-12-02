@@ -115,3 +115,15 @@ All data is synthetic. There are no real systems, people, phone numbers or email
 2. A page id SHALL be stored at most once per shift, enforced by the database.
 3. THE spend ledger SHALL survive a restart, so the caps hold across restarts.
 4. THE system SHALL keep a bounded number of shifts and prune the oldest.
+
+### Requirement 11: Show the work (milestone 6)
+
+**User story:** As a judge with three minutes, I want to watch a noisy alert storm turn into one page and see exactly why it fired, so that I believe the promise without reading the code.
+
+1. THE live snapshot SHALL report how many deliveries have arrived so far and the verdict of each recent delivery (accepted, duplicate, late, late deploy or invalid), keeping at most the 40 most recent in arrival order.
+2. FOR ANY shift and any point in it, the deliveries received so far SHALL equal accepted plus duplicate plus late plus late deploy plus invalid.
+3. THE UI SHALL show the storm as a funnel: deliveries received, unique events kept, incidents opened, pages delivered.
+4. EACH incident SHALL show why it fired: the rule, its threshold and window, the peak value, and for a bad deploy the deploy it matched. The text SHALL be built only from the incident and the shared rule thresholds, never by a model.
+5. EACH incident SHALL show its escalation ladder: every level with its responder, scheduled time and state (sent, waiting, or cancelled by ack or resolve), and the time left before the next level.
+6. WHEN a new page reaches the inbox THE pager SHALL shake and, where the device supports it, vibrate, unless sound is muted or the user prefers reduced motion.
+7. THE UI SHALL offer one button that starts the demo night: a bad deploy with a messy network and a flaky carrier.

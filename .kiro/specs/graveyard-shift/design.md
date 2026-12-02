@@ -139,3 +139,18 @@ Correctness properties added in milestone 4 (unit and property tested):
 A deploy feed is often slower than metrics. Before this change a deploy record that missed its minute was dropped as late, so a bad deploy was paged as a plain error burst (eval case E20). Now the pipeline keeps a late deploy record if it is recent enough to matter (deploy lookback plus the error window), adds it to the evidence and to the deploys the rules look at, and hands it to the shift. The incident store looks for an active error burst on the same service that the deploy could explain and turns it into a bad deploy in place. The incident keeps its id and the pages already sent; the escalation engine rebuilds only the levels not sent yet, so the next page shows the new code and nobody gets the same level twice. If the deploy already has its own open incident the two are left apart rather than merged.
 
 Event id dedupe is now kept per service and per minute bucket and forgotten by event time after the dedupe window. The window is never shorter than the time in which an event can still be accepted, so a duplicate is always caught while it could still do harm, and memory stays flat on a long running service.
+
+
+## Show the work (milestone 6)
+
+The judge sees the shift through three new views, all fed by the live snapshot.
+
+- **Storm feed.** `Shift.tick` already hands each delivery to `DetectionPipeline.ingest`, which returns a verdict. The shift now counts deliveries received and keeps a ring of the last 40 as `{ at, eventId, service, text, verdict }`. The snapshot gains `feed: { received, total, recent }`. The UI draws the funnel (received, kept, incidents, pages) and the raw rows with a verdict tag, so duplicates and late events are visible being thrown away.
+- **Why it fired.** `web/src/lib/why.ts` turns an incident into the rule sentence from `THRESHOLDS` in `src/detectors/rules.ts`, the same constants the detectors use, so the text cannot drift from the rule. No model is involved.
+- **Escalation ladder.** `EscalationEngine.plan(incidentId)` exposes the planned pages and how many went out. The snapshot gains `escalations: [{ incidentId, steps: [{ level, responder, scheduledAt, state }] }]` where state is `sent`, `waiting` or `cancelled`. The UI shows a countdown to the next waiting level.
+- **Pager device.** The pager is drawn as a belt clip unit with a backlight key. A new page shakes it for one second and calls `navigator.vibrate` where present. Both are skipped when muted or when `prefers-reduced-motion` is set.
+
+Correctness properties added in milestone 6:
+
+15. **Every delivery is accounted for.** For any scenario, seed, shuffle, duplicate rate, replay count, logging outage, deploy delay and any sequence of advance points, `feed.received` equals accepted plus duplicates plus late plus late deploys plus invalid, never exceeds `feed.total`, the recent feed holds at most 40 rows in arrival order, and every pager inbox entry belongs to an incident (`test/property/feed.property.test.ts`).
+16. **The ladder matches the pages.** For the same inputs and any ack time, the sent steps of each incident form a prefix of its levels, their count equals the pages queued for it, and cancelled steps appear only on acknowledged or resolved incidents (`test/property/feed.property.test.ts`).

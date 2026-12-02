@@ -53,3 +53,16 @@ Status as of 29 Nov 2026. Checked items are in the tree with passing tests.
 
 - [ ] 30. Free tier host chosen and deployed by the owner, judge path documented
 - [ ] 31. Demo video under 3 minutes, Kiro usage write-up, submissions
+
+
+## Milestone 6: show the work (Kiro session, 2 Dec 2026)
+
+- [x] 32. Storm feed in the shift snapshot: deliveries received and the last 40 verdicts (requirements 11.1, 11.2)
+- [x] 33. Escalation ladder in the snapshot from `EscalationEngine.plan` (requirement 11.5)
+- [x] 34. Property tests 15 and 16 (requirements 11.2, 11.5)
+- [x] 35. UI: storm funnel and raw feed panel (requirement 11.3)
+- [x] 36. UI: why it fired, from the shared thresholds (requirement 11.4)
+- [x] 37. UI: escalation ladder with countdown (requirement 11.5)
+- [x] 38. UI: belt clip pager, backlight, shake and vibrate with reduced motion respected (requirement 11.6)
+- [x] 39. UI: demo night button (requirement 11.7)
+- [x] 40. Screenshots, README and Kiro usage log updated
