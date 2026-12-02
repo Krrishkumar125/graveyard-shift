@@ -186,7 +186,7 @@ Hosting: Render free web service (`render.yaml`).
 
 Models: none by default. The explainer is local and deterministic. The optional model adapter is off and no provider is configured.
 
-<!-- Before submitting: list every AI coding tool actually used on this project here, as the Homingo rules require. -->
+AI tools used to build it: Codex (coding), ChatGPT web (planning), Kiro (IDE agent session on 2 Dec 2026, see [docs/kiro-usage.md](docs/kiro-usage.md)).
 
 ## License
 
