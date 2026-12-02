@@ -37,6 +37,7 @@ What the agent did, in order:
 5. Diffed the report between `v0.4.0` (commit `76c799f`) and `v0.5.0`. At `v0.4.0` detection was 95.8% and explanation 95.2%, because E20 (bad deploy with a deploy record five minutes late) was paged as an error burst. Any demo footage recorded before 1 Dec shows those older numbers.
 6. Tried to fetch https://kiroween.devpost.com/rules. The page returned HTTP 403 to the agent, so rule text came only from search result snippets.
 7. Rewrote this file and added the tool list to the README.
+8. Ran the README's terminal example (`npm run replay -- --scenario bad_deploy --chaos --replays 2 --fail 2 --ack 3`). Deliveries (582), accepted events (175) and pages (1) matched the README, but the README said 407 duplicates dropped where `v0.5.0` prints 314 duplicates plus 93 late events. Updated the README sample to the real output.
 
 What the agent did not do: change any file under `src/`, `web/` or `test/`, or any spec, steering file or hook. The `.kiro` hooks were not seen to run during this session.
 

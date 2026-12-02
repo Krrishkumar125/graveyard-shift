@@ -62,12 +62,15 @@ That replays one synthetic night: a ledger deploy goes out, 500s follow, and the
 GRAVEYARD SHIFT  scenario=bad_deploy seed=42 expected=bad_deploy
 ------------------------------------------------------------
 23:16:00  OPEN   inc-e516f009-1  bad_deploy P1
+23:16:00  DONE   inc-e516f009-1
 23:16:00  BEEP   911*666*03*0001*1  to Raven
+23:16:30  DONE   inc-e516f009-1
 23:19:30  ACK    inc-e516f009-1
 ------------------------------------------------------------
 deliveries               582
 eventsAccepted           175
-duplicateEventsDropped   407
+duplicateEventsDropped   314
+lateEvents               93
 detectionsSuppressed     12
 pagesDelivered           1
 deliveryRetries          2
