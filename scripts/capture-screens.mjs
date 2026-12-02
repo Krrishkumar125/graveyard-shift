@@ -44,10 +44,10 @@ async function capture(browser, name, viewport) {
   await page.goto(base, { waitUntil: 'networkidle0' });
   await page.screenshot({ path: `${outDir}/${name}-1-start.png` });
 
-  await page.select('select', 'bad_deploy');
-  await page.click('button[type=submit]');
+  // The demo night: bad deploy, messy network, flaky carrier.
+  await page.click('button.demo');
   await page.waitForSelector('.timeline');
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     await page.click('xpath/.//button[text()="+5 min"]');
     await new Promise((r) => setTimeout(r, 300));
   }

@@ -9,6 +9,17 @@ const SCENARIOS: { kind: ScenarioKind; title: string }[] = [
   { kind: 'baseline', title: 'Quiet night' },
 ];
 
+/** The night to show a judge: a bad deploy on a noisy network with a flaky carrier. */
+export const DEMO_NIGHT: ShiftSettings = {
+  scenario: 'bad_deploy',
+  seed: 42,
+  speed: 120,
+  messyNetwork: true,
+  flakyCarrier: true,
+  dropLogs: false,
+  slowDeployFeed: false,
+};
+
 interface Props {
   busy: boolean;
   running: boolean;
@@ -110,6 +121,18 @@ export function Controls({ busy, running, muted, onStart, onFastForward, onToggl
         Slow deploy feed
       </label>
       <div className="control-buttons">
+        <button
+          type="button"
+          className="demo"
+          disabled={busy}
+          title="Bad deploy, messy network, flaky carrier, 120x"
+          onClick={() => {
+            setSettings(DEMO_NIGHT);
+            onStart(DEMO_NIGHT);
+          }}
+        >
+          Play the demo night
+        </button>
         <button type="submit" className="primary" disabled={busy}>
           Start shift
         </button>

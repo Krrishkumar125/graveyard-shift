@@ -95,6 +95,53 @@ export function pagedSnapshot(status: 'open' | 'acknowledged' | 'resolved' = 'op
       explanationsUnknown: 0,
       explainCostUsd: 0,
     },
+    feed: {
+      received: 120,
+      total: 160,
+      recent: [
+        {
+          at: T0 + 13 * MIN,
+          eventId: 'e2',
+          service: 'ledger',
+          text: 'metric error_rate=0.226',
+          verdict: 'accepted',
+        },
+        {
+          at: T0 + 14 * MIN,
+          eventId: 'e2',
+          service: 'ledger',
+          text: 'metric error_rate=0.226',
+          verdict: 'duplicate',
+        },
+        {
+          at: T0 + 15 * MIN,
+          eventId: 'e0',
+          service: 'search',
+          text: 'metric latency_p95_ms=210',
+          verdict: 'late',
+        },
+      ],
+    },
+    escalations: [
+      {
+        incidentId: 'inc-abcdef12-1',
+        steps: [
+          { level: 1, responder: 'Raven', scheduledAt: T0 + 16 * MIN, state: 'sent' },
+          {
+            level: 2,
+            responder: 'Ash',
+            scheduledAt: T0 + 21 * MIN,
+            state: status === 'open' ? 'waiting' : 'cancelled',
+          },
+          {
+            level: 3,
+            responder: 'The Sexton',
+            scheduledAt: T0 + 26 * MIN,
+            state: status === 'open' ? 'waiting' : 'cancelled',
+          },
+        ],
+      },
+    ],
   };
 }
 

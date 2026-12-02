@@ -41,3 +41,14 @@ export function playPattern(ctx: AudioContext, p: BeepPattern, volume = 0.05): v
     osc.stop(at + p.onMs / 1000 + 0.01);
   }
 }
+
+/** Vibration on phones that support it: one buzz per beep, same rhythm. */
+export function vibratePattern(severity: Severity): number[] {
+  const p = beepPattern(severity);
+  const out: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    out.push(p.onMs * 2);
+    if (i < p.count - 1) out.push(p.offMs * 2);
+  }
+  return out;
+}

@@ -4,8 +4,9 @@ import { Codebook } from './components/Codebook.js';
 import { Controls } from './components/Controls.js';
 import { Observability } from './components/Observability.js';
 import { Pager } from './components/Pager.js';
+import { Storm } from './components/Storm.js';
 import { Timeline } from './components/Timeline.js';
-import { beepPattern, playPattern } from './lib/beep.js';
+import { beepPattern, playPattern, vibratePattern } from './lib/beep.js';
 import { clock } from './lib/format.js';
 import { useShift } from './lib/useShift.js';
 import type { InboxEntry, ShiftSettings, SpendStatus } from './types.js';
@@ -16,6 +17,14 @@ export function App({ api: injected, pollMs }: { api?: Api; pollMs?: number }) {
   // The page on the LCD. Null means follow the newest page, like a real pager.
   const [pinned, setPinned] = useState<string | null>(null);
   const [spend, setSpend] = useState<SpendStatus | null>(null);
+  const [buzzing, setBuzzing] = useState(false);
+  const buzzTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(buzzTimer.current);
+    },
+    [],
+  );
   const audio = useRef<AudioContext | null>(null);
   const mutedRef = useRef(muted);
   useEffect(() => {
@@ -26,6 +35,18 @@ export function App({ api: injected, pollMs }: { api?: Api; pollMs?: number }) {
     const worst = fresh.map((e) => e.page.severity).sort()[0];
     if (worst && audio.current && !mutedRef.current) playPattern(audio.current, beepPattern(worst));
     setPinned(null);
+    // A real pager buzzes on your belt. Muted means silent and still.
+    if (!worst || mutedRef.current) return;
+    const still =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) return;
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(vibratePattern(worst));
+    setBuzzing(true);
+    clearTimeout(buzzTimer.current);
+    buzzTimer.current = setTimeout(() => {
+      setBuzzing(false);
+    }, 1200);
   }, []);
   const shift = useShift(api, onNewPages, pollMs);
   const snap = shift.snapshot;
@@ -68,6 +89,7 @@ export function App({ api: injected, pollMs }: { api?: Api; pollMs?: number }) {
             incidents={snap?.incidents ?? []}
             selected={selected}
             busy={shift.busy}
+            buzzing={buzzing}
             onSelect={(i) => {
               setPinned(inbox[i]?.page.pageId ?? null);
             }}
@@ -89,6 +111,7 @@ export function App({ api: injected, pollMs }: { api?: Api; pollMs?: number }) {
           />
           {snap ? (
             <>
+              <Storm snapshot={snap} />
               <Timeline snapshot={snap} />
               <Observability snapshot={snap} spend={spend} />
             </>

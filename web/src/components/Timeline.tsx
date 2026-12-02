@@ -1,5 +1,31 @@
 import type { EvidenceLine, IncidentView, LiveSnapshot, TimelineEntry } from '../types.js';
 import { clock, label, minutesBetween } from '../lib/format.js';
+import { whyItFired } from '../lib/why.js';
+import { EscalationLadder } from './Ladder.js';
+
+function Why({ incident }: { incident: IncidentView }) {
+  const why = whyItFired(incident);
+  return (
+    <dl className="why" aria-label="Why it fired">
+      <div>
+        <dt>Rule</dt>
+        <dd>{why.rule}</dd>
+      </div>
+      <div>
+        <dt>Window</dt>
+        <dd>{why.window}</dd>
+      </div>
+      <div>
+        <dt>Peak</dt>
+        <dd>{why.peak}</dd>
+      </div>
+      <div>
+        <dt>Severity</dt>
+        <dd>{why.severity}</dd>
+      </div>
+    </dl>
+  );
+}
 
 function describe(e: TimelineEntry): string {
   switch (e.type) {
@@ -65,6 +91,7 @@ export function Timeline({ snapshot }: { snapshot: LiveSnapshot }) {
   for (const e of snapshot.inbox)
     if (!firstPage.has(e.page.incidentId)) firstPage.set(e.page.incidentId, e.receivedAt);
   const entries = [...snapshot.timeline].reverse();
+  const ladders = new Map(snapshot.escalations.map((l) => [l.incidentId, l]));
 
   return (
     <section className="panel timeline" aria-label="Timeline">
@@ -76,6 +103,7 @@ export function Timeline({ snapshot }: { snapshot: LiveSnapshot }) {
       ) : (
         snapshot.incidents.map((i) => {
           const paged = firstPage.get(i.id);
+          const ladder = ladders.get(i.id);
           return (
             <article key={i.id} className={`incident sev-${i.severity}`}>
               <header>
@@ -96,7 +124,16 @@ export function Timeline({ snapshot }: { snapshot: LiveSnapshot }) {
                   was linked back at {clock(i.relinked.at)}.
                 </p>
               ) : null}
+              <h3 className="sub">Why it fired</h3>
+              <Why incident={i} />
+              <h3 className="sub">What the evidence says</h3>
               <Explanation incident={i} evidence={evidence} />
+              {ladder ? (
+                <>
+                  <h3 className="sub">Who gets woken up</h3>
+                  <EscalationLadder ladder={ladder} now={snapshot.now} />
+                </>
+              ) : null}
             </article>
           );
         })
