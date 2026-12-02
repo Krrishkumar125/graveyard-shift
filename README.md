@@ -11,7 +11,9 @@
 
 Graveyard Shift watches logs and metrics, opens an incident when something breaks, explains the likely cause with the exact events behind it, and pages whoever is on call with a numeric code you can read at a glance. If nobody answers, the page climbs the chain. If the same problem keeps firing, or the same events arrive twice, late or out of order, you still get exactly one page.
 
-![The pager after a bad deploy: code 911*666*03*0001*1, the decoded legend, and the explanation with its cited evidence](docs/screenshots/laptop-2-paged.png)
+![The demo night: 89 noisy deliveries in, one page out, code 911*666*03*0001*1, why the rule fired, the cited evidence and the escalation ladder](docs/screenshots/laptop-2-paged.png)
+
+Press **Play the demo night** and watch it happen: a ledger deploy goes out on a messy network with a flaky carrier, the **alert storm** panel tags every delivery as kept, duplicate or late, the funnel counts deliveries in against pages out, and the pager buzzes once. Open the incident to see **why it fired** (the rule, its window, the peak and the severity rule, built from the same constants the detectors use), **what the evidence says** (every cited event), and **who gets woken up** (the escalation ladder with a countdown to the next level; ACK crosses it out).
 
 Built for Kiroween 2026 (Resurrection: the numeric pager, back from the dead) and Homingo Hack Days Edition 01 (Automation track).
 
