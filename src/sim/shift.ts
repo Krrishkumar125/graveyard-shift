@@ -1,4 +1,4 @@
-import { DetectionPipeline } from '../detectors/pipeline.js';
+import { DetectionPipeline, type IngestResult } from '../detectors/pipeline.js';
 import { THRESHOLDS } from '../detectors/rules.js';
 import { describeEvent } from '../evidence/store.js';
 import type { Incident, IncidentKind, TelemetryEvent } from '../domain/types.js';
@@ -119,6 +119,34 @@ export interface ShiftStats {
   explainCostUsd: number;
 }
 
+/** One delivery as the pipeline saw it, for the storm feed in the UI. */
+export interface FeedLine {
+  /** Arrival time (simulated). */
+  at: number;
+  eventId: string;
+  service: string;
+  text: string;
+  verdict: IngestResult;
+}
+
+export interface FeedView {
+  /** Deliveries handed to the pipeline so far. */
+  received: number;
+  /** Deliveries planned for the whole shift. */
+  total: number;
+  /** The most recent deliveries, oldest first, at most `FEED_LIMIT`. */
+  recent: FeedLine[];
+}
+
+export type EscalationStepState = 'sent' | 'waiting' | 'cancelled';
+
+export interface EscalationView {
+  incidentId: string;
+  steps: { level: number; responder: string; scheduledAt: number; state: EscalationStepState }[];
+}
+
+export const FEED_LIMIT = 40;
+
 export interface EvidenceLine {
   id: string;
   ts: number;
@@ -141,6 +169,8 @@ export interface ShiftSnapshot {
   deadLetters: DeadLetter[];
   timeline: TimelineEntry[];
   stats: ShiftStats;
+  feed: FeedView;
+  escalations: EscalationView[];
 }
 
 interface Delivery {
@@ -175,6 +205,7 @@ export class Shift {
   private readonly timeline: TimelineEntry[] = [];
   private readonly deadSeen = new Set<string>();
   private cursor = 0;
+  private readonly recentFeed: FeedLine[] = [];
   private lastTick: number | undefined;
   private busy: Promise<void> = Promise.resolve();
 
@@ -283,6 +314,8 @@ export class Shift {
       deadLetters: [...this.queue.deadLetters],
       timeline: [...this.timeline],
       stats: this.stats(),
+      feed: { received: this.cursor, total: this.deliveries.length, recent: [...this.recentFeed] },
+      escalations: this.store.list().flatMap((i) => this.escalationView(i.id)),
     };
   }
 
@@ -293,8 +326,18 @@ export class Shift {
       this.cursor < this.deliveries.length &&
       (this.deliveries[this.cursor]?.at ?? Infinity) <= now
     ) {
-      this.pipeline.ingest(this.deliveries[this.cursor]?.event);
+      const delivery = this.deliveries[this.cursor];
       this.cursor++;
+      if (!delivery) continue;
+      const verdict = this.pipeline.ingest(delivery.event);
+      this.recentFeed.push({
+        at: delivery.at,
+        eventId: delivery.event.id,
+        service: delivery.event.service,
+        text: describeEvent(delivery.event),
+        verdict,
+      });
+      if (this.recentFeed.length > FEED_LIMIT) this.recentFeed.shift();
     }
 
     // A deploy record that came in after its minute was judged may explain an
@@ -449,6 +492,22 @@ export class Shift {
 
   private emitIncident(incident: Incident): void {
     this.opts.onChange?.({ type: 'incident', incident: this.view(incident) });
+  }
+
+  private escalationView(incidentId: string): EscalationView[] {
+    const plan = this.engine.plan(incidentId);
+    if (!plan) return [];
+    return [
+      {
+        incidentId,
+        steps: plan.pages.map((p, i) => ({
+          level: p.level,
+          responder: p.responder.name,
+          scheduledAt: p.scheduledAt,
+          state: i < plan.sent ? 'sent' : plan.stopped ? 'cancelled' : 'waiting',
+        })),
+      },
+    ];
   }
 
   private view(incident: Incident): IncidentView {

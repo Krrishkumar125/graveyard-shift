@@ -90,6 +90,18 @@ export class EscalationEngine {
     return out.sort((a, b) => a.scheduledAt - b.scheduledAt || a.pageId.localeCompare(b.pageId));
   }
 
+  /**
+   * The planned pages for one incident, how many have gone out, and whether the
+   * rest were stopped. Read only: a copy, so callers cannot change the plan.
+   */
+  plan(
+    incidentId: string,
+  ): { pages: readonly PageRequest[]; sent: number; stopped: boolean } | undefined {
+    const plan = this.plans.get(incidentId);
+    if (!plan) return undefined;
+    return { pages: [...plan.pages], sent: plan.next, stopped: plan.stopped };
+  }
+
   /** Earliest time any pending page falls due, or undefined when nothing is pending. */
   nextDueAt(): number | undefined {
     let min: number | undefined;
