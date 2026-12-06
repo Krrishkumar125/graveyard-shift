@@ -18,14 +18,14 @@ The repo ships a [Render](https://render.com) Blueprint, `render.yaml`, for a fr
 1. Make sure `main` is green in GitHub Actions.
 2. In the Render dashboard choose **New**, then **Blueprint**, and give it the public repo URL. Render reads `render.yaml` and proposes one free web service called `graveyard-shift`.
 3. Apply. The build runs `npm ci --include=dev && npm run build`, the start command is `npm start`, and Render waits for `GET /health` to answer before it sends traffic.
-4. When the deploy is live, open `https://<service>.onrender.com/health`. Expect:
+4. When the deploy is live, open `https://graveyard-shift-9p7n.onrender.com/health`. Expect:
 
    ```json
    { "status": "ok", "version": "0.5.0", "explainer": "local" }
    ```
 
 5. Run the judge path below against the live URL.
-6. Put the URL in the README (the line marked `LIVE_URL`) and in both submission forms.
+6. The live URL is already in the README: https://graveyard-shift-9p7n.onrender.com
 
 If a Blueprint is not wanted, a plain **Web Service** works too. Use the same build and start commands, health check path `/health`, and set the environment variables in the table below.
 
@@ -60,7 +60,7 @@ Works the same locally (`npm ci && npm run build && npm start`, then `http://127
 Without a browser:
 
 ```bash
-URL=https://<service>.onrender.com
+URL=https://graveyard-shift-9p7n.onrender.com
 curl -s "$URL/health"
 curl -s -X POST "$URL/api/simulations" -H 'content-type: application/json' \
   -d '{"scenario":"bad_deploy","seed":6,"chaos":{"duplicateRate":0.5},"replays":2}'

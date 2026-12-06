@@ -17,7 +17,7 @@ Press **Play the demo night** and watch it happen: a ledger deploy goes out on a
 
 Built for Kiroween 2026 (Resurrection: the numeric pager, back from the dead) and Homingo Hack Days Edition 01 (Automation track).
 
-**Try it:** live demo on Render's free plan (first load after a quiet spell takes about a minute while it wakes up). <!-- LIVE_URL: put the Render URL here after the first deploy --> Or run it locally in three commands, below. The [judge path](docs/DEPLOY.md#judge-path) walks through the whole thing in two minutes.
+**Try it:** [Live demo](https://graveyard-shift-9p7n.onrender.com) on Render's free plan (first load after a quiet spell takes about a minute while it wakes up). Or run it locally in three commands, below. The [judge path](docs/DEPLOY.md#judge-path) walks through the whole thing in two minutes.
 
 > Status: version 0.5.0. Detectors, idempotent paging, late deploy linking, the grounded explainer with a spend cap and evals, the web pager, SQLite storage, per visitor rate limits and a Render Blueprint are done. See [`.kiro/specs/graveyard-shift/tasks.md`](.kiro/specs/graveyard-shift/tasks.md).
 
